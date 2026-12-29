@@ -1,0 +1,9 @@
+name: An idea
+description: Something yagram should do, or a kind of thing it should read
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to understand or show, and what is in the way?
+    validations:
+      required: true

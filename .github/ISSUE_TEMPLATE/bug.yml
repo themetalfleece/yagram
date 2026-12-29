@@ -1,0 +1,24 @@
+name: Something is wrong
+description: A command fails, the map is wrong, or the page looks broken
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Paste what the command printed. A screenshot helps when it is the page.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How can we see it too?
+      description: The commands you ran, and the part of the map's config it is about. Leave out what is private.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: yagram 0.1.0, Node 24.5, macOS
+    validations:
+      required: true

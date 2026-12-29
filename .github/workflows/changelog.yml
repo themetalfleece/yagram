@@ -1,0 +1,43 @@
+# Asks for a line in the changelog when a pull request changes what the package ships. The label
+# "no changelog" says that nobody will notice the change. A workflow of its own, since it runs again
+# when a label is put on or taken off.
+name: Changelog
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changelog-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changelog:
+    name: A line in the changelog
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The pull request's merge commit, and the branch it goes to.
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Look for it
+        env:
+          IS_EXEMPT: ${{ contains(github.event.pull_request.labels.*.name, 'no changelog') }}
+        run: |
+          if [ "$IS_EXEMPT" = true ] || ! git diff --quiet HEAD^1 HEAD -- CHANGELOG.md; then
+            exit 0
+          fi
+          shipped=$(git diff --name-only HEAD^1 HEAD -- bin src skills template \
+            ':(exclude,glob)**/*.test.*' ':(exclude)src/testing')
+          if [ -n "$shipped" ]; then
+            echo "::error::Say what is new under \"## Unreleased\" in CHANGELOG.md, or say in the pull request that nobody who uses yagram will notice, and a maintainer gives it the label \"no changelog\". It changes: $(echo "$shipped" | tr '\n' ' ')"
+            exit 1
+          fi
