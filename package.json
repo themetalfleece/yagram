@@ -1,0 +1,140 @@
+{
+  "name": "yagram",
+  "version": "0.1.0",
+  "description": "Understand what your agent built. Your coding agent draws your system, teaches it step by step and answers questions about it, and a check keeps it true.",
+  "keywords": [
+    "agent-skill",
+    "agents",
+    "architecture",
+    "codebase",
+    "diagram",
+    "documentation",
+    "flows",
+    "system-map"
+  ],
+  "homepage": "https://github.com/themetalfleece/yagram#readme",
+  "bugs": "https://github.com/themetalfleece/yagram/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/themetalfleece/yagram.git"
+  },
+  "license": "MIT",
+  "author": "Jason Athanasoglou <jathanasoglou@outlook.com>",
+  "type": "module",
+  "bin": {
+    "yagram": "./bin/yagram.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/config/define-map.d.ts",
+      "default": "./dist/config/define-map.js"
+    },
+    "./sources/calls": {
+      "types": "./dist/sources/calls.d.ts",
+      "default": "./dist/sources/calls.js"
+    },
+    "./sources/cargo": {
+      "types": "./dist/sources/cargo.d.ts",
+      "default": "./dist/sources/cargo.js"
+    },
+    "./sources/documents": {
+      "types": "./dist/sources/documents.d.ts",
+      "default": "./dist/sources/documents.js"
+    },
+    "./sources/folders": {
+      "types": "./dist/sources/folders.d.ts",
+      "default": "./dist/sources/folders.js"
+    },
+    "./sources/go": {
+      "types": "./dist/sources/go.d.ts",
+      "default": "./dist/sources/go.js"
+    },
+    "./sources/indexed": {
+      "types": "./dist/sources/indexed.d.ts",
+      "default": "./dist/sources/indexed.js"
+    },
+    "./sources/workspaces": {
+      "types": "./dist/sources/workspaces.d.ts",
+      "default": "./dist/sources/workspaces.js"
+    },
+    "./vite": {
+      "types": "./dist/vite/plugin.d.ts",
+      "default": "./dist/vite/plugin.js"
+    },
+    "./page": "./src/page/components/MapPage/MapPage.component.tsx",
+    "./virtual": {
+      "types": "./src/page/virtual.d.ts"
+    },
+    "./theme.css": "./src/page/theme.css",
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/config/define-map.d.ts",
+  "typesVersions": {
+    "*": {
+      "sources/*": [
+        "./dist/sources/*.d.ts"
+      ],
+      "vite": [
+        "./dist/vite/plugin.d.ts"
+      ]
+    }
+  },
+  "imports": {
+    "#config/*": "./src/config/*",
+    "#page/*": "./src/page/*",
+    "#template/*": "./template/*"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "src",
+    "skills",
+    "template",
+    "CHANGELOG.md",
+    "!**/*.test.*",
+    "!src/testing"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "format": "biome check --write .",
+    "lint": "biome check --error-on-warnings . && node scripts/check-styles.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.page.json",
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "map": "tsc --noEmit -p docs/system-map && node bin/yagram.js check && node bin/yagram.js build",
+    "map:dev": "node bin/yagram.js dev",
+    "examples": "pnpm --filter \"./examples/*\" run typecheck && pnpm --filter \"./examples/*\" run map:check && pnpm --filter \"./examples/*\" run map:build",
+    "validate": "pnpm lint && pnpm typecheck && pnpm build && pnpm test && pnpm map && pnpm examples",
+    "prepack": "pnpm build",
+    "look": "node scripts/look.ts",
+    "try": "node scripts/try-package.ts"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "^3.1.5",
+    "@types/react": "^19.3.0",
+    "@vscode/tree-sitter-wasm": "0.3.1",
+    "clsx": "^2.1.1",
+    "lowlight": "^3.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "smol-toml": "^1.9.1",
+    "vite": "^8.3.7",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@types/node": "^26.6.5",
+    "@types/react-dom": "^19.3.0",
+    "axe-core": "^4.14.1",
+    "jsdom": "^30.1.3",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5",
+    "vscode-css-languageservice": "^6.3.10"
+  }
+}

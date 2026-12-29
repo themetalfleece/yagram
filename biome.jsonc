@@ -1,0 +1,119 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "css": { "parser": { "cssModules": true } },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": ["**", "!**/dist", "!release", "!pnpm-lock.yaml"]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 80 },
+  "javascript": { "formatter": { "trailingCommas": "es5" } },
+  "linter": {
+    "domains": { "react": "recommended" },
+    "rules": {
+      "preset": "recommended",
+      // Biome only informs of some that it recommends, which fails nothing: those are errors here, in each group.
+      "complexity": {
+        "noExtraBooleanCast": "error",
+        "noFlatMapIdentity": "error",
+        "noUselessCatch": "error",
+        "noUselessConstructor": "error",
+        "noUselessContinue": "error",
+        "noUselessEmptyExport": "error",
+        "noUselessEscapeInRegex": "error",
+        "noUselessFragments": "error",
+        "noUselessLabel": "error",
+        "noUselessLoneBlockStatements": "error",
+        "noUselessRename": "error",
+        "noUselessStringRaw": "error",
+        "noUselessSwitchCase": "error",
+        "noUselessTernary": "error",
+        "noUselessThisAlias": "error",
+        "noUselessTypeConstraint": "error",
+        "noUselessUndefinedInitialization": "error",
+        "useFlatMap": "error",
+        "useIndexOf": "error",
+        "useLiteralKeys": "error"
+      },
+      "correctness": {
+        "useParseIntRadix": "error",
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error",
+        // Node runs the source as it is, so a file is named with its ending.
+        "useImportExtensions": "error",
+        "useExhaustiveDependencies": "error",
+        "useHookAtTopLevel": "error"
+      },
+      "performance": { "noJsxPropsBind": "error" },
+      "style": {
+        "useArrayLiterals": "error",
+        "useExponentiationOperator": "error",
+        "useTemplate": "error",
+        "noInferrableTypes": "error",
+        "noNestedTernary": "error",
+        "noParameterAssign": "error",
+        "noUselessElse": "error",
+        "useExportType": "error",
+        "useNodejsImportProtocol": "error",
+        "useShorthandFunctionType": "error",
+        // Node strips types and turns none into code, so there is only what it can strip.
+        "noEnum": "error",
+        "noNamespace": "error",
+        "noParameterProperties": "error",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": ["../..", "../../*", "../../**"],
+                "message": "The page imports by `#page` and `#config`. Anything else is a folder up at most."
+              }
+            ]
+          }
+        }
+      },
+      "suspicious": {
+        "noDuplicateFields": "error",
+        "noQuickfixBiome": "error",
+        "noConsole": "error",
+        "noEvolvingTypes": "error",
+        "noExplicitAny": "error"
+      },
+      // They read the types: a promise nobody waits for, or one given where a value is meant.
+      "nursery": { "noFloatingPromises": "error", "noMisusedPromises": "error" }
+    }
+  },
+  "markdown": {
+    "formatter": { "enabled": true },
+    "parser": { "frontmatter": true, "gfm": true }
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": {
+          "level": "on",
+          "options": {
+            "groups": [
+              ["react", "react-dom", "react-dom/**"],
+              [":NODE:", ":PACKAGE:", ":PACKAGE_WITH_PROTOCOL:", ":URL:"],
+              ["#*/**", ":PATH:", "!**/*.module.css"],
+              "**/*.module.css"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "overrides": [
+    {
+      // The files of a map, which a build such as Next.js reads too: it takes `.js` and refuses `.ts`.
+      "includes": ["template/**", "examples/**", "docs/system-map/**"],
+      "linter": { "rules": { "correctness": { "useImportExtensions": "off" } } }
+    },
+    {
+      // The command line and the scripts print, and the page test spies on the console.
+      "includes": ["scripts/**", "src/cli/**", "**/*.test.tsx"],
+      "linter": { "rules": { "suspicious": { "noConsole": "off" } } }
+    }
+  ]
+}
