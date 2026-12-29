@@ -1,0 +1,10 @@
+{
+  "name": "@shop/site",
+  "description": "The shop's website, in Next.js: what is for sale, the basket, and an order's progress.",
+  "private": true,
+  "dependencies": {
+    "@shop/mail": "workspace:*",
+    "@shop/orders": "workspace:*",
+    "next": "^16.0.0"
+  }
+}

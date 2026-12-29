@@ -1,0 +1,9 @@
+{
+  "name": "@shop/worker",
+  "description": "Runs the jobs, apart from the site so a slow one holds up no visitor.",
+  "private": true,
+  "dependencies": {
+    "@shop/mail": "workspace:*",
+    "@shop/orders": "workspace:*"
+  }
+}

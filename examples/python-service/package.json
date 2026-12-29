@@ -1,0 +1,15 @@
+{
+  "name": "example-python-service",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "map:dev": "yagram dev",
+    "map:check": "yagram check",
+    "map:build": "yagram build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "yagram": "workspace:*",
+    "typescript": "^7.0.2"
+  }
+}

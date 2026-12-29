@@ -1,0 +1,10 @@
+[package]
+name = "library-api"
+description = "The web server: answers the lending desk."
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+axum = "0.8"
+library-mailer = { path = "../mailer" }
+library-store = { path = "../store" }

@@ -1,0 +1,19 @@
+{
+  "name": "example-shop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "map:dev": "yagram dev",
+    "map:check": "yagram check",
+    "map:build": "yagram build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@types/react": "^19.3.0",
+    "yagram": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2"
+  }
+}

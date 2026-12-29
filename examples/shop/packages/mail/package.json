@@ -1,0 +1,5 @@
+{
+  "name": "@shop/mail",
+  "description": "The emails the shop sends, and the client of the mail service.",
+  "private": true
+}

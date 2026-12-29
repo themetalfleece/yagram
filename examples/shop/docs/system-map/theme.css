@@ -1,0 +1,26 @@
+/* The shop's own look. With a design system, set these to its tokens instead of raw values. */
+@import "@fontsource-variable/figtree";
+
+:root {
+  --map-page: light-dark(#ffffff, #190d14);
+  --map-header: light-dark(#fff1ec, #24131c);
+  --map-raised: light-dark(#fff1ec, #24131c);
+  --map-inner-zone: light-dark(#ffe2d9, #351b27);
+  --map-surface: light-dark(#ffffff, #2a1620);
+  --map-ink: light-dark(#2b1220, #fdeef0);
+  --map-muted: light-dark(#6f5160, #cfaab5);
+  --map-border: light-dark(#94707f, #a07b89);
+  --map-line: light-dark(#f3d8d2, #4a2838);
+  --map-accent: light-dark(#b3214a, #ff9aa8);
+  --map-on-accent: light-dark(#ffffff, #3a0817);
+  --map-uses: #ffb49f;
+  --map-on-uses: #3b0d14;
+  --map-focus: light-dark(#b3214a, #ff9aa8);
+  --map-font: "Figtree Variable", system-ui, sans-serif;
+  --map-type-heading: 750 2rem / 1.2 var(--map-font);
+  --map-tracking-heading: -0.025em;
+  --map-tracking-section: -0.01em;
+  --map-radius: 14px;
+  --map-button-radius: 14px;
+  --map-surface-radius: 20px;
+}

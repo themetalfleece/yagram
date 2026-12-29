@@ -1,0 +1,8 @@
+{
+  "name": "@shop/orders",
+  "description": "The rules of an order, and the jobs that move it along.",
+  "private": true,
+  "dependencies": {
+    "zod": "^4.0.0"
+  }
+}

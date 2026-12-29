@@ -1,0 +1,8 @@
+[package]
+name = "library-store"
+description = "Books and loans, in SQLite."
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rusqlite = "0.37"
