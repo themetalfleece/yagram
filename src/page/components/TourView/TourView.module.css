@@ -1,0 +1,79 @@
+.step {
+  position: relative;
+}
+
+.step,
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--map-space-3);
+}
+
+/* Clear of the bar with the buttons, which stays over it. */
+.step {
+  scroll-margin-block-start: 7.5rem;
+}
+
+.title {
+  font: var(--map-type-section);
+  letter-spacing: var(--map-tracking-section);
+  text-wrap: balance;
+}
+
+/* For who hears the page. The drawing beside the text shows the same arrows. */
+.links {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The way to any other step. On a narrow window, Back, Next and View all are enough. */
+.steps {
+  display: none;
+  padding: 0;
+  list-style: none;
+}
+
+.jump {
+  justify-content: start;
+  inline-size: 100%;
+  border-color: transparent;
+  border-radius: var(--map-radius);
+  font: var(--map-type-content);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+/* A design system's button, or what it wraps its words in, can be one line high, never wrap
+   and never get narrower. Twice, to win over its own class. */
+.jump.jump,
+.jump.jump *,
+.onward.onward,
+.onward.onward * {
+  flex-shrink: 1;
+  block-size: auto;
+  min-inline-size: 0;
+  white-space: normal;
+}
+
+@media screen and (min-width: 62.5em) {
+  .card.card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--map-space-4);
+    padding: var(--map-space-4);
+  }
+
+  .steps {
+    display: flex;
+    flex-direction: column;
+    padding-block-start: var(--map-space-3);
+    border-block-start: var(--map-border-width) solid var(--map-line);
+  }
+
+  .jump.jump {
+    padding: var(--map-space-1) var(--map-space-2);
+  }
+}

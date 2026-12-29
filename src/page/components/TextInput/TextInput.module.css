@@ -1,0 +1,25 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--map-space-1);
+}
+
+.label {
+  font: var(--map-type-label);
+}
+
+.input {
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding-inline: var(--map-space-4);
+  border: var(--map-border-width) solid var(--map-border);
+  border-radius: var(--map-button-radius);
+  background: var(--map-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.input::placeholder {
+  color: var(--map-muted);
+  opacity: 1;
+}

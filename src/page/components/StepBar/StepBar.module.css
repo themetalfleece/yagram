@@ -1,0 +1,117 @@
+.bar {
+  display: grid;
+  grid-template-areas:
+    "head buttons"
+    "texts buttons";
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--map-space-1) var(--map-space-6);
+  padding-block: var(--map-space-3);
+  border-block-end: var(--map-border-width) solid var(--map-line);
+  background: var(--map-page);
+}
+
+.head {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--map-space-3);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  color: var(--map-muted);
+  font: var(--map-type-small);
+}
+
+/* It stands in full above the drawing. A long question here would cover what is under the bar. */
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.count {
+  overflow-wrap: normal;
+  color: var(--map-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.texts {
+  grid-area: texts;
+  display: grid;
+
+  & > p {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+    max-inline-size: 90ch;
+    overflow-wrap: anywhere;
+  }
+}
+
+.room {
+  visibility: hidden;
+}
+
+.buttons {
+  grid-area: buttons;
+  display: flex;
+  align-self: center;
+  gap: var(--map-space-2);
+}
+
+@media (max-width: 50em) {
+  .bar {
+    grid-template-areas:
+      "head buttons"
+      "texts texts";
+    gap: var(--map-space-2) var(--map-space-3);
+  }
+}
+
+@media screen and (min-width: 62.5em) {
+  .bar {
+    grid-template-areas:
+      "head buttons"
+      "texts texts";
+    align-items: center;
+    gap: var(--map-space-2);
+    padding-block: 0 var(--map-space-3);
+  }
+
+  .title {
+    display: none;
+  }
+
+  .count {
+    white-space: nowrap;
+    font: var(--map-type-label);
+  }
+}
+
+/*
+ * Beside a drawing that fills the window the list scrolls by itself, and the pressed step stands in it
+ * right under the bar, so it needs no words of its own. Anywhere else that step can be below what is in
+ * sight.
+ */
+@media screen and (min-width: 62.5em) and (min-height: 43.75em) {
+  :global([data-fitted]) .bar {
+    grid-template-areas: "head buttons";
+  }
+
+  /* Still read out from step to step. */
+  :global([data-fitted]) .texts {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* The steps are listed too, and paper has nothing to press. */
+@media print {
+  .bar {
+    display: none;
+  }
+}

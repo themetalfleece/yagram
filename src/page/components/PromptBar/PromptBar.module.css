@@ -1,0 +1,289 @@
+.bar,
+.hint {
+  flex: 1 1 320px;
+  min-inline-size: 0;
+  max-inline-size: 640px;
+}
+
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--map-space-1);
+}
+
+.row {
+  display: flex;
+  align-items: end;
+  gap: var(--map-space-2);
+}
+
+.field {
+  flex: 1;
+  min-inline-size: 0;
+
+  & > * {
+    inline-size: 100%;
+  }
+
+  /*
+   * The placeholder and the button say it too. Still there for a screen reader. A design system's
+   * label can hold the field itself, and then it shows.
+   */
+  & label:not(:has(input, textarea)) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* A long question gets the width of the page, under the title. */
+.large {
+  flex-basis: 100%;
+  order: 1;
+  max-inline-size: 960px;
+}
+
+.hint,
+.keys {
+  color: var(--map-muted);
+}
+
+.keys {
+  font: var(--map-type-small);
+}
+
+/* For a screen reader. */
+.unseen {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.followed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--map-space-3);
+  padding-inline-start: var(--map-space-3);
+  border-inline-start: 3px solid var(--map-accent);
+
+  & p {
+    min-inline-size: 0;
+    overflow: hidden;
+    font: var(--map-type-small);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.resize {
+  padding-inline: var(--map-space-3);
+}
+
+.working {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--map-button-radius);
+  background: transparent;
+  color: var(--map-accent);
+  cursor: help;
+}
+
+.spinner {
+  inline-size: 24px;
+  block-size: 24px;
+  border: 3px solid var(--map-line);
+  border-block-start-color: currentColor;
+  border-radius: 50%;
+  animation: turn 0.9s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* Over the page's end, so it is seen from wherever the reader has gone. */
+.notice {
+  position: fixed;
+  z-index: 4;
+  inset-block-end: max(var(--map-space-6), env(safe-area-inset-bottom));
+  inset-inline: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--map-space-3);
+  inline-size: fit-content;
+  max-inline-size: min(560px, 100% - 2 * var(--map-space-4));
+  margin-inline: auto;
+  padding: var(--map-space-3);
+  border: var(--map-border-width) solid transparent;
+  border-radius: var(--map-surface-radius);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 30%);
+  animation: rise 0.25s ease-out;
+}
+
+.ready {
+  background: var(--map-added);
+  color: var(--map-page);
+}
+
+.problem {
+  align-items: start;
+  border: 2px solid var(--map-removed);
+  background: var(--map-surface);
+  color: var(--map-ink);
+}
+
+/* What an agent printed may be long. */
+.problemText {
+  flex: 1;
+  min-inline-size: 0;
+  max-block-size: 40vh;
+  padding-inline-start: var(--map-space-2);
+  overflow: hidden auto;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.readyMark {
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+  margin-inline-start: var(--map-space-1);
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.readyText {
+  display: flex;
+  flex: 1 1 6em;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.readyText strong {
+  font-weight: var(--map-weight-strong);
+}
+
+.readyQuestion {
+  overflow: hidden;
+  font: var(--map-type-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The one thing to do: the notice's colors, turned round. */
+.readyAction {
+  flex: none;
+  padding-block: var(--map-space-2);
+  padding-inline: var(--map-space-4);
+  border: var(--map-border-width) solid transparent;
+  border-radius: var(--map-button-radius);
+  background: var(--map-page);
+  color: var(--map-added);
+  font: var(--map-type-label);
+  text-decoration: none;
+}
+
+.quiet {
+  flex: none;
+  min-block-size: 32px;
+  padding-inline: var(--map-space-2);
+  border: 0;
+  border-radius: var(--map-button-radius);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: var(--map-type-small);
+}
+
+.notice :focus-visible {
+  outline-color: currentColor;
+}
+
+.readyAction:focus-visible {
+  outline-color: var(--map-page);
+}
+
+/* Over what an app says of a `button` or a link there. */
+html:where(:not(:has(> body[data-yagram]))) body .working.working {
+  background: transparent;
+  color: var(--map-accent);
+}
+
+html:where(:not(:has(> body[data-yagram]))) body .readyAction.readyAction {
+  background: var(--map-page);
+  color: var(--map-added);
+}
+
+html:where(:not(:has(> body[data-yagram]))) body .quiet.quiet {
+  background: transparent;
+  color: inherit;
+}
+
+@media (hover: hover) {
+  .readyAction:hover,
+  .quiet:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: breathe 2s ease-in-out infinite;
+  }
+
+  .notice {
+    animation: none;
+  }
+}
+
+@media (max-width: 37.5em) {
+  .bar {
+    flex-basis: 100%;
+  }
+
+  /* Its room is for the words. */
+  .readyMark {
+    display: none;
+  }
+
+  .readyText {
+    padding-inline-start: var(--map-space-2);
+  }
+}
+
+@media print {
+  .bar,
+  .hint,
+  .notice {
+    display: none;
+  }
+}

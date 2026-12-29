@@ -1,0 +1,74 @@
+/*
+ * `:where` keeps these below a caller's own class. The names of elements before it put them above what
+ * a page that holds the map says of each `button` and `a`, and `all` takes off the rest of that, such as
+ * a width.
+ */
+html body :is(a, button):where(.button) {
+  all: revert-layer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--map-space-2);
+  min-block-size: 40px;
+  padding-block: var(--map-space-2);
+  padding-inline: var(--map-space-4);
+  border: var(--map-border-width) solid var(--map-border);
+  border-radius: var(--map-button-radius);
+  background: var(--button-ground);
+  color: var(--button-ink);
+  --button-ground: var(--map-surface);
+  --button-ink: var(--map-ink);
+  cursor: pointer;
+  font: var(--map-type-label);
+  text-decoration: none;
+}
+
+html body :is(a, button):where(.button[data-size="sm"]) {
+  min-block-size: 32px;
+  padding-block: var(--map-space-1);
+  padding-inline: var(--map-space-3);
+  font: var(--map-type-small);
+}
+
+html body :is(a, button):where(.button[data-appearance="primary"]) {
+  border-color: transparent;
+  --button-ground: var(--map-accent);
+  --button-ink: var(--map-on-accent);
+}
+
+.button:is([aria-pressed="true"], [aria-current="true"]) {
+  border-color: transparent;
+  --button-ground: var(--map-ink);
+  --button-ink: var(--map-page);
+}
+
+.button[aria-disabled="true"] {
+  border-color: var(--map-line);
+  --button-ground: transparent;
+  --button-ink: var(--map-muted);
+  cursor: default;
+}
+
+/*
+ * Over what a stylesheet says of `[type='button']` or `button:hover`, which would leave the map's ink on
+ * another ground, or a pressed one like the rest. What sets another ground sets the two names.
+ */
+html body :is(a, button).button.button {
+  background: var(--button-ground);
+  color: var(--button-ink);
+}
+
+@media (hover: hover) {
+  html body :is(a, button):where(.button:hover) {
+    border-color: var(--map-accent);
+  }
+}
+
+/* Where the system's colors replace the page's, a ground alone would not show. */
+@media (forced-colors: active) {
+  .button:is([aria-pressed="true"], [aria-current="true"]) {
+    --button-ground: Highlight;
+    --button-ink: HighlightText;
+    forced-color-adjust: none;
+  }
+}

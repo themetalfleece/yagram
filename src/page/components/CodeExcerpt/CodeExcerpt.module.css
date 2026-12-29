@@ -1,0 +1,77 @@
+.excerpt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--map-space-2) var(--map-space-3);
+  min-inline-size: 0;
+}
+
+.file {
+  color: var(--map-muted);
+}
+
+.code {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+  overflow-x: auto;
+  padding: var(--map-space-3);
+  border: var(--map-border-width) solid var(--map-line);
+  border-radius: var(--map-radius);
+  background: var(--map-page);
+}
+
+.line {
+  --number-width: calc(4ch + var(--map-space-3));
+
+  display: block;
+
+  /* Beside the number, so that the first tab is as wide as the next. */
+  padding-inline-start: var(--number-width);
+  overflow-wrap: normal;
+  tab-size: 4;
+
+  /* Generated, so the numbers are not copied with the code. */
+  &::before {
+    content: attr(data-number);
+    display: inline-block;
+    min-inline-size: 4ch;
+    margin-inline-start: calc(-1 * var(--number-width));
+    margin-inline-end: var(--map-space-3);
+    color: var(--map-muted);
+    text-align: end;
+  }
+}
+
+.comment {
+  color: var(--map-muted);
+}
+
+.keyword {
+  color: var(--map-code-keyword);
+}
+
+.string {
+  color: var(--map-code-string);
+}
+
+.value {
+  color: var(--map-code-value);
+}
+
+.name {
+  color: var(--map-code-name);
+}
+
+@media print {
+  .toggle {
+    display: none;
+  }
+
+  .excerpt {
+    break-inside: avoid;
+  }
+
+  .code {
+    white-space: pre-wrap;
+  }
+}

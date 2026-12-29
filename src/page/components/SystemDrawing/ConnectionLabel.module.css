@@ -1,0 +1,30 @@
+/* A halo of the ground's colour keeps a label readable where it crosses an arrow. */
+text.label {
+  --halo: var(--map-page);
+
+  fill: var(--map-muted);
+  font-size: 14px;
+  paint-order: stroke;
+  stroke: var(--halo);
+  stroke-linejoin: round;
+  stroke-width: 9px;
+  text-anchor: middle;
+}
+
+text.fromStart {
+  text-anchor: start;
+}
+
+text.onTint {
+  --halo: var(--map-raised);
+}
+
+text.busy {
+  fill: var(--map-accent);
+  font-weight: var(--map-weight-strong);
+}
+
+/* The letters alone, or the arrow would show through the halo and strike them out. */
+text.faded {
+  fill-opacity: 0.5;
+}

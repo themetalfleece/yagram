@@ -1,0 +1,439 @@
+/* `--drawing-block-size` is set around a drawing that is to fit a height. */
+.frame {
+  block-size: var(--drawing-block-size, auto);
+  min-block-size: var(--drawing-least-size, 0);
+  overflow: auto;
+  contain: var(--drawing-contain, none);
+  contain-intrinsic-inline-size: 1000px;
+}
+
+/*
+ * A drawing fades at an edge it goes on behind, as `watchEdges` marks it, or a cut between two boxes
+ * looks like its end. Not while the frame has the focus, whose ring would fade too.
+ */
+@media screen {
+  .frame[data-more]:not(:focus-visible) {
+    --fade: 40px;
+
+    mask-image:
+      linear-gradient(
+        to right,
+        var(--left, #000),
+        #000 var(--fade) calc(100% - var(--fade)),
+        var(--right, #000)
+      ),
+      linear-gradient(
+        to bottom,
+        var(--top, #000),
+        #000 var(--fade) calc(100% - var(--fade)),
+        var(--bottom, #000)
+      );
+    mask-composite: intersect;
+  }
+
+  .frame[data-more~="left"] {
+    --left: transparent;
+  }
+
+  .frame[data-more~="right"] {
+    --right: transparent;
+  }
+
+  /* A sequence keeps who takes part at its top. */
+  .frame[data-more~="top"]:not(:has(> .tall)) {
+    --top: transparent;
+  }
+
+  .frame[data-more~="bottom"] {
+    --bottom: transparent;
+  }
+}
+
+/*
+ * No more than the window has between the bar with the step and the key of the icons, so that it scrolls in its frame to the
+ * boxes at work, and neither they nor its details are ever out of sight. A tall one has its own.
+ */
+@media screen {
+  .frame:not(:has(> .tall)) {
+    max-block-size: max(18rem, calc(100dvh - var(--over-drawing, 380px)));
+  }
+}
+
+/* Clear of the bar with the step, which stays over it on a narrower window. */
+@media screen and (max-width: 62.49em) {
+  .frame {
+    scroll-margin-block: 9.375rem var(--map-space-4);
+  }
+}
+
+@media screen and (min-width: 62.5em) {
+  .frame:not(:has(> .tall)) {
+    max-block-size: max(18rem, calc(100dvh - 130px));
+  }
+}
+
+/*
+ * A drawing's text is in the drawing's own units, as its boxes are, so it always fits them, and the
+ * type roles, in rem, are no use inside it. Its least and largest sizes are in rem instead: a
+ * reader's larger font enlarges the whole drawing. One rem is at most `--units-in-rem` of its units,
+ * so its text stays readable, and at least 14, so a small drawing's text stays near the page's own.
+ */
+.drawing {
+  --least: calc(1rem / var(--units-in-rem, 20));
+
+  display: block;
+  inline-size: 100%;
+  min-inline-size: calc(var(--width) * var(--least));
+  max-inline-size: calc(var(--width) * 1rem / 14);
+  block-size: var(--drawing-block-size, auto);
+  min-block-size: calc(var(--height) * var(--least));
+  font-family: var(--map-font);
+
+  & text {
+    fill: var(--map-ink);
+  }
+}
+
+/* As much of a drawing as the window shows at once, unless its text would be too small. */
+@media screen and (min-width: 62.5em) {
+  .drawing:not(.tall) {
+    max-block-size: max(100dvh - 240px, calc(var(--height) * 1rem / 22));
+  }
+}
+
+/* It scrolls in its frame, which keeps who takes part in sight. */
+@media screen and (min-width: 62.5em) {
+  .frame:has(> .tall) {
+    max-block-size: calc(100dvh - 120px);
+  }
+}
+
+.drawing.tall {
+  block-size: auto;
+  min-block-size: 0;
+}
+
+.arrowHeads {
+  position: absolute;
+}
+
+.zone {
+  fill: var(--map-raised);
+}
+
+.innerZone {
+  fill: var(--map-inner-zone);
+}
+
+/* Over the arrows, one of which may lead through it. */
+.zoneTitle {
+  paint-order: stroke;
+  stroke: var(--map-raised);
+  stroke-linejoin: round;
+  stroke-width: 5px;
+  font-size: 15px;
+  font-weight: var(--map-weight-strong);
+}
+
+.innerTitle {
+  stroke: var(--map-inner-zone);
+}
+
+.node {
+  cursor: pointer;
+
+  & .shape {
+    fill: var(--map-surface);
+    stroke: var(--map-border);
+    stroke-width: 1.5;
+  }
+
+  & text {
+    text-anchor: middle;
+  }
+
+  & .title {
+    font-size: 17px;
+    font-weight: var(--map-weight-strong);
+  }
+
+  & .summary {
+    fill: var(--map-muted);
+    font-size: 14px;
+  }
+}
+
+/* A line inside a box: a store's lid, the second ring of an end, the rule over its rows. */
+.lid {
+  fill: none;
+  stroke: var(--map-border);
+  stroke-width: 1.5;
+}
+
+.node .row {
+  fill: var(--map-muted);
+  font-size: 13px;
+  text-anchor: start;
+}
+
+/* What a box is, on its corner, and in the key under the drawing. */
+.badge {
+  fill: var(--map-surface);
+  stroke: var(--map-border);
+  stroke-width: 1.5;
+}
+
+.icon {
+  fill: none;
+  stroke: var(--map-ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+}
+
+.busy .badge {
+  stroke: var(--map-ink);
+}
+
+@media (hover: hover) {
+  .node:hover .shape {
+    stroke: var(--map-accent);
+  }
+}
+
+.used .shape {
+  stroke: var(--map-accent);
+  stroke-dasharray: 6 5;
+  stroke-width: 2.5;
+}
+
+.busy {
+  & .shape {
+    fill: var(--map-uses);
+    stroke: var(--map-ink);
+    stroke-dasharray: none;
+    stroke-width: 1.5;
+  }
+
+  & .title,
+  & .summary,
+  & .row {
+    fill: var(--map-on-uses);
+  }
+}
+
+.picked .shape {
+  stroke: var(--map-accent);
+  stroke-width: 3.5;
+}
+
+/* What became of a box or an arrow since an earlier version. The word on a box says it too. */
+.drawing [data-change] {
+  --change: var(--map-changed);
+}
+
+.drawing [data-change="added"] {
+  --change: var(--map-added);
+}
+
+.drawing [data-change="removed"] {
+  --change: var(--map-removed);
+}
+
+.node[data-change] .shape {
+  stroke: var(--change);
+  stroke-width: 3.5;
+}
+
+.node[data-change="removed"] .shape,
+.arrow[data-change="removed"] {
+  stroke-dasharray: 4 6;
+}
+
+/* At the box's corner, where few arrows end, with a halo for the one that does. */
+.node .change {
+  fill: var(--change);
+  font-size: 14px;
+  font-weight: var(--map-weight-strong);
+  paint-order: stroke;
+  stroke: var(--map-page);
+  stroke-linejoin: round;
+  stroke-width: 5px;
+  text-anchor: start;
+}
+
+.node .changeAtEnd {
+  text-anchor: end;
+}
+
+.arrow[data-change] {
+  stroke: var(--change);
+  stroke-width: 3.5;
+}
+
+.arrow[data-change="added"] {
+  marker-end: url("#arrow-added");
+}
+
+.arrow[data-change="changed"] {
+  marker-end: url("#arrow-changed");
+}
+
+.arrow[data-change="removed"] {
+  marker-end: url("#arrow-removed");
+}
+
+/* An outline on a drawn group is a rectangle around it in some engines and nothing in others. */
+.node:focus {
+  outline: none;
+}
+
+.node:focus-visible .shape {
+  stroke: var(--map-focus);
+  stroke-width: 5;
+}
+
+.arrow {
+  fill: none;
+  marker-end: url("#arrow");
+  stroke: var(--map-muted);
+  stroke-width: 1.7;
+}
+
+.later {
+  stroke-dasharray: 5 6;
+}
+
+.busyArrow {
+  animation: flow 700ms linear infinite;
+  marker-end: url("#arrow-on");
+  stroke: var(--map-accent);
+  stroke-dasharray: 9 7;
+  stroke-width: 3.5;
+}
+
+/* Named for `.dimsUnused`, which fades every other. */
+.usedArrow {
+  opacity: 1;
+}
+
+.head {
+  fill: var(--map-muted);
+}
+
+.busyHead {
+  fill: var(--map-accent);
+}
+
+.changedHead {
+  fill: var(--map-changed);
+}
+
+.changedHead[data-change="added"] {
+  fill: var(--map-added);
+}
+
+.changedHead[data-change="removed"] {
+  fill: var(--map-removed);
+}
+
+/* What joins a drawing that is built up: the boxes, then the arrows between them. */
+.building > * {
+  animation: join 260ms ease-out backwards;
+}
+
+.building > .node {
+  animation-name: grow;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.building > .arrow {
+  animation-delay: 140ms;
+}
+
+.building > .busyArrow {
+  animation:
+    join 260ms ease-out 140ms backwards,
+    flow 700ms linear infinite;
+}
+
+.dimsUnused .node:not(.used, .picked) {
+  opacity: 0.5;
+}
+
+.dimsUnused .arrow:not(.usedArrow) {
+  opacity: 0.35;
+}
+
+.dimsUnrelated .node:not(.busy, .picked) {
+  opacity: 0.55;
+}
+
+.dimsUnrelated .arrow:not(.busyArrow) {
+  opacity: 0.1;
+}
+
+/* What a drawing that is narrowed to some kinds of box leaves of the others: where they are. */
+.drawing [data-out]:not(.picked) {
+  opacity: 0.12;
+}
+
+@keyframes join {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .busyArrow,
+  .building > *,
+  .building > .node,
+  .building > .busyArrow {
+    animation: none;
+  }
+}
+
+/* Paper does not scroll, so the whole drawing fits its width, over the least width set on it. */
+/* One that is printed right after it opened would have nothing in it yet. */
+@media print {
+  .building > *,
+  .building > .node,
+  .building > .busyArrow {
+    animation: none;
+  }
+}
+
+@media print {
+  .frame {
+    overflow: visible;
+  }
+
+  .drawing {
+    min-block-size: 0;
+    /* biome-ignore lint/complexity/noImportantStyles: it wins over the element's own style. */
+    min-inline-size: 0 !important;
+  }
+
+  /* Whole on one page, with the heading over it. A sequence is read from top to bottom, so it goes on. */
+  .frame:not(:has(> .tall)) {
+    break-inside: avoid;
+  }
+
+  .drawing:not(.tall) {
+    max-block-size: calc(100vh - 12rem);
+  }
+}

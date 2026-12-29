@@ -1,0 +1,50 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--map-space-2) var(--map-space-6);
+  color: var(--map-muted);
+
+  & > button {
+    margin-inline-start: auto;
+  }
+}
+
+.key {
+  display: flex;
+  align-items: center;
+  gap: var(--map-space-2);
+
+  &::before {
+    content: "";
+    inline-size: 22px;
+    block-size: 14px;
+    border: 1.5px solid var(--map-ink);
+    border-radius: 4px;
+    background: var(--map-uses);
+  }
+
+  &.used::before {
+    border: 2px dashed var(--map-accent);
+    background: none;
+  }
+}
+
+/* Keeps its room, so the drawing stands still. */
+.unseen {
+  visibility: hidden;
+}
+
+/* The drawing keeps its colors where the system replaces the page's, so its key does too. */
+@media (forced-colors: active) {
+  .key::before {
+    forced-color-adjust: none;
+  }
+}
+
+/* On paper it stands on the page of the drawing it is the key to. */
+@media print {
+  .legend {
+    break-after: avoid;
+  }
+}

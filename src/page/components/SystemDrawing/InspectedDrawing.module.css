@@ -1,0 +1,77 @@
+.wrapper {
+  position: relative;
+  block-size: var(--drawing-block-size, auto);
+  display: flex;
+  flex-direction: column;
+  gap: var(--map-space-4);
+}
+
+/* Takes no room of its own, also while it is empty. */
+.live {
+  display: contents;
+}
+
+/* Clear of the bar with the step, which is higher where its sentence wraps more. */
+.card {
+  scroll-margin-block: 8.75rem var(--map-space-4);
+}
+
+@media (max-width: 50em) {
+  .card {
+    scroll-margin-block-start: 15rem;
+  }
+}
+
+/* A low window leaves a small drawing less than the details need. */
+.over:has(.side) {
+  min-block-size: 340px;
+}
+
+/* Beside the pressed box, on its wider side, where the rest of the drawing can still be pressed. */
+@media screen and (min-width: 62.5em) {
+  .over .side {
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: clamp(
+      260px,
+      min(48%, var(--room) - var(--map-space-2)),
+      380px
+    );
+    pointer-events: none;
+  }
+
+  .over .atEnd {
+    inset-inline: auto 0;
+  }
+
+  .over .card {
+    scroll-margin-block: var(--map-space-4);
+    display: flex;
+    flex-direction: column;
+    max-block-size: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 8px 32px rgb(0 0 0 / 18%);
+    pointer-events: auto;
+  }
+
+  /* What is inside scrolls, clear of the card's round corners, which would cut the bar. */
+  .over .card > * {
+    min-block-size: 0;
+    margin: calc(-1 * var(--map-space-3));
+    padding: var(--map-space-3);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--map-border) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+@media print {
+  /* As a block, so the heading over it goes with it to the next sheet. */
+  .wrapper {
+    display: block;
+  }
+}

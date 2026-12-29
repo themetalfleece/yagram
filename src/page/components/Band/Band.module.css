@@ -1,0 +1,74 @@
+.band {
+  display: flex;
+  flex-direction: column;
+  gap: var(--map-space-4);
+  padding-block: var(--map-space-8);
+  padding-inline: var(--map-edge);
+}
+
+@media screen {
+  .band[data-closed] {
+    display: none;
+  }
+}
+
+@media screen and (min-width: 62.5em) and (min-height: 43.75em) {
+  .fitted {
+    flex: 1;
+    padding-block: var(--map-space-4);
+  }
+}
+
+.tinted {
+  background: var(--map-raised);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--map-space-2) var(--map-space-4);
+}
+
+.title {
+  min-inline-size: 0;
+  font: var(--map-type-section);
+  letter-spacing: var(--map-tracking-section);
+  text-wrap: balance;
+}
+
+@media print {
+  /* Paper keeps a heading with what follows between blocks alone. */
+  .band {
+    display: block;
+
+    & > * + * {
+      margin-block-start: var(--map-space-4);
+    }
+  }
+
+  /* Chrome leaves a heading behind all the same, unless it takes the room of a drawing. */
+  .head {
+    display: block;
+    break-inside: avoid;
+
+    &::after {
+      content: "";
+      display: block;
+      block-size: 400px;
+      margin-block-end: -400px;
+    }
+  }
+
+  /* A button does nothing there. */
+  .head > :not(.title) {
+    display: none;
+  }
+
+  /* With what it says under the title, and all of it with what follows. */
+  .head,
+  .head + p {
+    break-after: avoid;
+  }
+}

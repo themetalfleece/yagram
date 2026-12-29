@@ -1,0 +1,108 @@
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--map-space-4);
+}
+
+/* The text stands over the drawing too, and both are to be seen at once. */
+.textFirst {
+  --over-drawing: 480px;
+}
+
+/* Over the drawing, and in sight as long as it is. */
+.bar {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: var(--map-top);
+}
+
+/* On a screen this low, it would leave the drawing no room. */
+@media (max-height: 35em) {
+  .bar {
+    position: static;
+  }
+}
+
+.list {
+  min-inline-size: 0;
+}
+
+.drawing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--map-space-3);
+}
+
+@media screen and (min-width: 62.5em) {
+  .stage {
+    --units-in-rem: 27;
+
+    display: grid;
+    grid-template-areas:
+      "bar drawing"
+      "list drawing";
+    grid-template-columns: clamp(280px, 24vw, 440px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: var(--map-space-6);
+    row-gap: 0;
+  }
+
+  .bar {
+    position: static;
+    grid-area: bar;
+  }
+
+  .list {
+    grid-area: list;
+  }
+
+  /* It waits beside a list that is longer. */
+  .drawing {
+    position: sticky;
+    grid-area: drawing;
+    align-self: start;
+    inset-block-start: calc(var(--map-top) + var(--map-space-4));
+    min-inline-size: 0;
+  }
+}
+
+@media screen and (min-width: 62.5em) and (min-height: 43.75em) {
+  .fitted {
+    --drawing-block-size: 100%;
+    /* Its own height counts for nothing: it scrolls, down to where too little of it would show. */
+    --drawing-least-size: 240px;
+    --drawing-contain: size;
+
+    flex: 1;
+
+    & .drawing {
+      position: static;
+      align-self: stretch;
+
+      & > :last-child {
+        flex: 1 1 0;
+      }
+    }
+
+    /* The padding keeps a pressed row's focus ring from being cut off. */
+    & .list {
+      block-size: 0;
+      min-block-size: 100%;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: var(--map-space-1);
+    }
+  }
+}
+
+/* As blocks, so the heading over them goes to the next page with a drawing that has no room. */
+@media print {
+  .stage,
+  .drawing {
+    display: block;
+
+    & > * + * {
+      margin-block-start: var(--map-space-3);
+    }
+  }
+}

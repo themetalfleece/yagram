@@ -1,0 +1,115 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--map-space-1);
+  /* A long title is cut short rather than widen the page. */
+  min-inline-size: 0;
+}
+
+.label {
+  font: var(--map-type-label);
+}
+
+.control {
+  position: relative;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--map-space-2);
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding-inline: var(--map-space-4);
+  border: var(--map-border-width) solid var(--map-border);
+  border-radius: var(--map-button-radius);
+  background: var(--map-surface);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+}
+
+/* Over what an app says of a `button` there. */
+html:where(:not(:has(> body[data-yagram]))) body .trigger.trigger {
+  background: var(--map-surface);
+  color: inherit;
+}
+
+.picked {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrow {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+
+/* Said here too, since a page of one's own can give its elements a layout. */
+.list[hidden] {
+  display: none;
+}
+
+/* As high as its flows need, and no higher than leaves a gap to the window's edge. */
+.list {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: calc(100% + var(--map-space-1));
+  inset-inline: 0;
+  max-block-size: calc(
+    var(--flow-menu-room, 60vh) -
+    var(--map-space-1) -
+    var(--map-space-4)
+  );
+  padding: var(--map-space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: var(--map-border-width) solid var(--map-border);
+  border-radius: var(--map-radius);
+  background: var(--map-surface);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 20%);
+  scrollbar-width: thin;
+}
+
+.field[data-opens="above"] .list {
+  inset-block: auto calc(100% + var(--map-space-1));
+}
+
+.group {
+  padding: var(--map-space-2) var(--map-space-2) var(--map-space-1);
+  font: var(--map-type-label);
+}
+
+.option {
+  padding-block: var(--map-space-1);
+  padding-inline: var(--map-space-6) var(--map-space-2);
+  border-radius: calc(var(--map-radius) / 2);
+  cursor: pointer;
+}
+
+.option[aria-selected="true"] {
+  font-weight: var(--map-weight-strong);
+}
+
+.active {
+  background: var(--map-ink);
+  color: var(--map-page);
+}
+
+@media (forced-colors: active) {
+  .active {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

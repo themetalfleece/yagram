@@ -1,0 +1,66 @@
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--map-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kind {
+  display: flex;
+  align-items: center;
+  gap: var(--map-space-2);
+  min-block-size: 32px;
+  padding-block: var(--map-space-1);
+  padding-inline: var(--map-space-3);
+  border: var(--map-border-width) solid var(--map-line);
+  border-radius: var(--map-button-radius);
+  background: transparent;
+  color: var(--map-muted);
+  cursor: pointer;
+  font: var(--map-type-small);
+}
+
+.icon {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+/* Over what an app says of a `button` there. */
+html:where(:not(:has(> body[data-yagram]))) body .kind.kind {
+  background: transparent;
+  color: var(--map-muted);
+}
+
+@media (hover: hover) {
+  .kind:not(.shown):hover {
+    border-color: var(--map-accent);
+    color: var(--map-ink);
+  }
+}
+
+.shown {
+  border-color: transparent;
+  background: var(--map-ink);
+  color: var(--map-page);
+
+  /* The icon's own ink would not show on it. */
+  & .icon * {
+    stroke: currentColor;
+  }
+}
+
+html:where(:not(:has(> body[data-yagram]))) body .shown.shown {
+  background: var(--map-ink);
+  color: var(--map-page);
+}
+
+/* Where the system's colors replace the page's, a ground alone would not show. */
+@media (forced-colors: active) {
+  html body .shown.shown {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

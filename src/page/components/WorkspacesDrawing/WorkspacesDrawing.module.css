@@ -1,0 +1,20 @@
+/* In the drawing's own units, as the text of its boxes. */
+.caption {
+  font-size: 15px;
+  font-weight: var(--map-weight-strong);
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--map-space-2);
+}
+
+.title {
+  font: var(--map-type-section);
+  letter-spacing: var(--map-tracking-section);
+}
+
+.facts {
+  color: var(--map-muted);
+}

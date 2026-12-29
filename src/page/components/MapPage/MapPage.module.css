@@ -1,0 +1,187 @@
+/* A short page still has its footer at the window's end. */
+.page {
+  display: flex;
+  flex-direction: column;
+  /* In an app that lays its page out as a row, a drawing would make it as wide as itself. */
+  max-inline-size: 100vw;
+  min-block-size: 100dvh;
+
+  & > main {
+    flex: 1;
+  }
+
+  /* Said here too, since the app whose page it is in can give every `main` a layout. */
+  & > main[hidden] {
+    display: none;
+  }
+}
+
+/* The flows fit the window where it is large enough: only the list of steps scrolls. */
+@media screen and (min-width: 62.5em) and (min-height: 43.75em) {
+  .fitted {
+    block-size: 100dvh;
+    /* Where the rest leaves a drawing too little, the page scrolls. */
+    min-block-size: min-content;
+
+    & > main:not([hidden]) {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    /* Three rows of answers and the start of a fourth, so the drawing keeps its room. */
+    & .tabs ul {
+      max-block-size: 150px;
+      padding: 5px;
+      margin: -5px -5px 0;
+      overflow-y: auto;
+    }
+  }
+}
+
+/* The drawing needs the room more. */
+@media screen and (min-width: 62.5em) and (min-height: 43.75em) and (
+    max-height: 56.1875em
+  ) {
+  .fitted .intro {
+    display: none;
+  }
+}
+
+/* In line with the bands under it. */
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--map-space-2);
+  padding-block: var(--map-space-4);
+  padding-inline: var(--map-edge);
+  background: var(--map-header);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--map-space-3) var(--map-space-6);
+}
+
+.title {
+  min-inline-size: 0;
+  font: var(--map-type-heading);
+  letter-spacing: var(--map-tracking-heading);
+}
+
+.intro {
+  text-wrap: pretty;
+}
+
+.tabs {
+  margin-block-end: calc(-1 * var(--map-space-4));
+
+  & ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--map-space-6);
+    padding: 0;
+    list-style: none;
+  }
+
+  & a {
+    display: block;
+    padding-block: var(--map-space-2);
+    border-block-end: 3px solid transparent;
+    color: var(--map-muted);
+    text-decoration: none;
+  }
+
+  /* An answer's tab has a question for its name, which can be long. */
+  & a[href^="#answer/"] {
+    max-inline-size: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & a[aria-current] {
+    border-color: var(--map-accent);
+    color: var(--map-ink);
+    font-weight: var(--map-weight-strong);
+  }
+}
+
+@media (forced-colors: active) {
+  .tabs a:not([aria-current]) {
+    border-color: Canvas;
+  }
+}
+
+@media (hover: hover) {
+  .tabs a:hover {
+    color: var(--map-ink);
+  }
+}
+
+/* On a phone, a row to swipe. */
+@media (max-width: 37.5em) {
+  .tabs {
+    margin-inline: calc(-1 * var(--map-edge));
+
+    & ul {
+      flex-wrap: nowrap;
+      padding-inline: var(--map-edge);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+  }
+}
+
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--map-space-2);
+}
+
+@media print {
+  /* As a block, or a heading could stay behind at the foot of a sheet. */
+  .page {
+    display: block;
+  }
+
+  .views,
+  .toggle,
+  .tabs {
+    display: none;
+  }
+}
+
+.footer {
+  padding-block: var(--map-space-2);
+  padding-inline: var(--map-edge);
+  color: var(--map-muted);
+  font: var(--map-type-small);
+  text-align: end;
+
+  & a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--map-space-1);
+  }
+
+  & svg {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: var(--map-space-6);
+}
+
+.fact {
+  color: var(--map-accent);
+  font: var(--map-type-section);
+  letter-spacing: var(--map-tracking-section);
+}

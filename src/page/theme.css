@@ -1,0 +1,213 @@
+/*
+ * The page's look, as tokens. A map's own stylesheet sets any of them again on `:root`: outside a
+ * layer, it wins over these.
+ *
+ * In a page of one's own, this sheet stays when the reader goes on to another one. So all but the
+ * tokens is for what is inside `data-yagram`: the body of this package's page, or the map in another.
+ */
+@layer yagram {
+  /* Only of this package's own page. In another, the map is as light or dark as that page is. */
+  :where(:root:has(> body[data-yagram])) {
+    color-scheme: light dark;
+  }
+
+  :root {
+    /* The page, its header, its tinted bands and a drawing's zones. */
+    --map-page: light-dark(#ffffff, #15171c);
+    --map-header: light-dark(#f2f5f9, #1c1f26);
+    --map-raised: light-dark(#f2f5f9, #1c1f26);
+    --map-inner-zone: light-dark(#e1e9f5, #263041);
+    --map-surface: light-dark(#ffffff, #20242c);
+
+    /* Text, and the borders of what can be pressed. `--map-line` only parts things. */
+    --map-ink: light-dark(#1c2230, #eceff4);
+    --map-muted: light-dark(#545d6e, #a9b2c1);
+    --map-border: light-dark(#737d8f, #808a9b);
+    --map-line: light-dark(#d5dbe4, #363c47);
+
+    /* What moves, and the one action to take next. */
+    --map-accent: light-dark(#1d5fc4, #86b4ff);
+    --map-on-accent: light-dark(#ffffff, #10182a);
+
+    /* What is busy or used by the picked thing, and what uses it, each with its ink. */
+    --map-uses: #ffd469;
+    --map-on-uses: #29210a;
+    --map-used-by: #a9c6ff;
+    --map-on-used-by: #101f3c;
+
+    /* What is new, different or gone since an earlier version, on the page and on a surface. */
+    --map-added: light-dark(#17692d, #6fd68a);
+    --map-changed: light-dark(#825200, #e8b84a);
+    --map-removed: light-dark(#ad231b, #ffa198);
+
+    /* Shown code, on the page's colour: its words, its strings, its numbers, and what it names. */
+    --map-code-keyword: light-dark(#7a37b0, #cfa8ff);
+    --map-code-string: light-dark(#17692d, #6fd68a);
+    --map-code-value: light-dark(#9a4300, #ffb37a);
+    --map-code-name: light-dark(#1d5fc4, #86b4ff);
+
+    --map-focus: light-dark(#1d5fc4, #86b4ff);
+    --map-focus-width: 3px;
+    --map-focus-offset: 2px;
+
+    --map-font: system-ui, sans-serif;
+    --map-weight-strong: 600;
+    --map-type-heading: 700 2rem / 1.2 var(--map-font);
+    --map-type-section: 600 1.25rem / 1.3 var(--map-font);
+    --map-type-content: 400 1rem / 1.5 var(--map-font);
+    --map-type-label: 600 1rem / 1.4 var(--map-font);
+    --map-type-small: 600 0.875rem / 1.4 var(--map-font);
+    --map-tracking-heading: normal;
+    --map-tracking-section: normal;
+    --map-code-size: 0.875rem;
+
+    --map-space-1: 4px;
+    --map-space-2: 8px;
+    --map-space-3: 12px;
+    --map-space-4: 16px;
+    --map-space-6: 24px;
+    --map-space-8: 32px;
+    --map-gutter: 20px;
+
+    /* What stays free at the page's sides: more on a wide window, and all past 1600px. */
+    --map-edge: max(
+      var(--map-gutter),
+      clamp(20px, 6vw, 120px),
+      calc((100% - 1600px) / 2)
+    );
+    --map-measure: 65ch;
+    /* How much of the window's top something of the app stands over, such as a header that stays. */
+    --map-top: 0px;
+
+    --map-border-width: 1px;
+    --map-radius: 10px;
+    --map-button-radius: 10px;
+    --map-surface-radius: 14px;
+  }
+
+  :where([data-yagram], [data-yagram] *),
+  :where([data-yagram], [data-yagram] *)::before,
+  :where([data-yagram], [data-yagram] *)::after {
+    box-sizing: border-box;
+    margin: 0;
+  }
+
+  /* The outermost alone, so that what a theme says of the body holds for the map in it. */
+  :where([data-yagram]:not([data-yagram] *)) {
+    text-align: start;
+    /* A long name breaks rather than widen the page. */
+    overflow-wrap: break-word;
+    background: var(--map-page);
+    color: var(--map-ink);
+    font: var(--map-type-content);
+  }
+
+  :where([data-yagram]) a {
+    color: inherit;
+  }
+
+  :where([data-yagram]) code {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: var(--map-code-size);
+    overflow-wrap: anywhere;
+  }
+
+  :where([data-yagram]) :focus-visible {
+    outline: var(--map-focus-width) solid var(--map-focus);
+    outline-offset: var(--map-focus-offset);
+  }
+
+  /* It takes the focus when what had it is gone, and is no control. */
+  :where([data-yagram]) main:focus-visible {
+    outline: none;
+  }
+
+  /* On paper, or in a PDF, a pressed button keeps its ground, or its ink would not show. So does the
+     page, which can have a dark look alone: its theme says so on `:root`, and wins over this. */
+  @media print {
+    :where(:root:has(> body[data-yagram]), [data-yagram]) {
+      print-color-adjust: exact;
+    }
+
+    :where(:root:has(> body[data-yagram])) {
+      color-scheme: light;
+    }
+  }
+}
+
+/*
+ * In a page of one's own, over what a stylesheet such as MVP.css or Water.css says of every heading,
+ * paragraph, list, table and piece of code: a light text would stand on the map's light ground. It is outside
+ * of the layer to win over those, and any class wins over it.
+ */
+html:where(:not(:has(> body[data-yagram])))
+  body
+  :where([data-yagram])
+  :is(
+    h1,
+    h2,
+    h3,
+    h4,
+    table,
+    thead,
+    tbody,
+    th,
+    td,
+    code,
+    pre,
+    p,
+    li,
+    dl,
+    dt,
+    dd
+  ) {
+  background: none;
+  color: inherit;
+}
+
+html:where(:not(:has(> body[data-yagram])))
+  body
+  :where([data-yagram])
+  tr:nth-child(n) {
+  background: none;
+  color: inherit;
+}
+
+/*
+ * The same for the parts the page is laid out in. Only for those of this package, which have
+ * `data-yagram-part`: a `Surface` of the reader's own can be a section too, whose classes stand in a layer.
+ * `all` takes off whatever an app says of them outside of a layer, and the rest what it says in one.
+ */
+html:where(:not(:has(> body[data-yagram])))
+  body
+  :where([data-yagram])
+  :is(header, main, section, nav, article, aside, footer):where(
+    [data-yagram-part]
+  ) {
+  all: revert-layer;
+  display: block;
+  flex-wrap: nowrap;
+  align-items: normal;
+  justify-content: normal;
+  justify-items: normal;
+  justify-self: auto;
+  position: static;
+  inset: auto;
+  z-index: auto;
+  inline-size: auto;
+  max-inline-size: none;
+  block-size: auto;
+  min-block-size: auto;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+/* Outside of the layer, since a reset such as Tailwind's takes the line from every link, and these have
+   the colour of the text around them. Any class of a link says otherwise. */
+:where([data-yagram] a:not([class])) {
+  text-decoration: underline;
+}

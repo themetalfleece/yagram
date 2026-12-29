@@ -1,0 +1,71 @@
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.cell {
+  padding-block: var(--map-space-2);
+  padding-inline: 0 var(--map-space-4);
+  border-block-end: var(--map-border-width) solid var(--map-border);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.table tbody th {
+  font-weight: inherit;
+}
+
+/* A name takes the width of its longest word, and the text beside it the rest. */
+.cell code {
+  overflow-wrap: break-word;
+}
+
+.table thead .cell {
+  color: var(--map-muted);
+  font: var(--map-type-small);
+}
+
+/* Beside its text a name stays in one piece, where the window has the room. */
+@media (min-width: 62.5em) {
+  .table wbr {
+    display: none;
+  }
+}
+
+/* On a smaller one, and on paper, a long name in a text breaks before it makes the page wider. */
+@media (max-width: 62.49em) {
+  .table td code {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 37.5em) {
+  .table thead {
+    display: none;
+  }
+
+  .table tr {
+    display: grid;
+    padding-block: var(--map-space-3);
+    border-block-end: var(--map-border-width) solid var(--map-border);
+  }
+
+  .table .cell {
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+
+    &[data-column]::before {
+      content: attr(data-column);
+      display: block;
+      color: var(--map-muted);
+      font: var(--map-type-small);
+    }
+
+    /* Under each other, a long name goes on in the next line, within a word when it must. */
+    & code {
+      overflow-wrap: anywhere;
+    }
+  }
+}

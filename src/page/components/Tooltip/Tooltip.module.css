@@ -1,0 +1,32 @@
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+/* The gap is part of it, so the pointer can go over to the text. */
+.tip {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  inline-size: max-content;
+  max-inline-size: min(320px, 60vw);
+  padding-block-start: var(--map-space-2);
+}
+
+.text {
+  display: block;
+  padding-block: var(--map-space-2);
+  padding-inline: var(--map-space-3);
+  border: var(--map-border-width) solid transparent;
+  border-radius: var(--map-radius);
+  background: var(--map-ink);
+  color: var(--map-page);
+  font: var(--map-type-small);
+}
+
+@media print {
+  .tip {
+    display: none;
+  }
+}

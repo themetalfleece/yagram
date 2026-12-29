@@ -1,0 +1,6 @@
+.surface {
+  padding: var(--map-space-6);
+  border: var(--map-border-width) solid var(--map-line);
+  border-radius: var(--map-surface-radius);
+  background: var(--map-surface);
+}
