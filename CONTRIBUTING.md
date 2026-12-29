@@ -40,7 +40,7 @@ The workflow pushes to `main` itself, so a rule there that asks for a pull reque
 
 - Make it public. A private one lacks some of the settings below, and the README's pictures on npm come from here.
 - Under Pages, take GitHub Actions as the source. Until then the [Map](.github/workflows/map.yml) workflow fails, and the README's live map is not there.
-- Under Advanced Security, turn on private vulnerability reporting, which `SECURITY.md` points to.
+- Under Advanced Security, turn on private vulnerability reporting, which `SECURITY.md` points to. Turn on the dependency graph there too: without it, the check "New dependencies" fails on every pull request.
 - Make a label `no changelog`, for pull requests that change nothing a user notices.
 - Make an environment `npm`, and allow only the branch `main` to use it.
 
