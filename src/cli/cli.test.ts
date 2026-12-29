@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
+import { devNull, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -424,7 +424,13 @@ it("passes on what git says of a folder that is another user's", () => {
     {
       cwd: root,
       encoding: "utf8",
-      env: { ...process.env, GIT_TEST_ASSUME_DIFFERENT_OWNER: "1" },
+      env: {
+        ...process.env,
+        GIT_TEST_ASSUME_DIFFERENT_OWNER: "1",
+        // Settings of the computer can trust every folder, as those of GitHub's runners do.
+        GIT_CONFIG_GLOBAL: devNull,
+        GIT_CONFIG_SYSTEM: devNull,
+      },
     }
   );
   expect(stderr).toContain("safe.directory");
