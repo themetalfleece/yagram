@@ -44,7 +44,7 @@ A step can show a piece of your code, and the page then holds it. A GitHub Pages
 
 ## Keep it true without a chore
 
-`yagram check` compares names, takes seconds and uses no agent, so it can run on every change. It can't tell when a sentence is no longer true. An agent can, but reading the whole map for each pull request would be slow and cost more than it finds. So that happens about once a month:
+`yagram check` compares names, takes seconds and uses no agent, so it runs on every change. It can't tell when a sentence is no longer true. Your agent checks the sentences about once a month:
 
 1. `reviewed: "2026-12-31"` in the config is the day the map was last read against the code.
 2. `yagram due` lists the files that changed since the commit that wrote that date, committed or not, and exits with 1 when there are any, or a sentence to read again, and the date is 30 days ago or more. It names each sentence [whose code changed](#tie-each-sentence-to-its-code), and says how many steps, boxes and facts name no code.
@@ -374,7 +374,7 @@ Name the map's folder in the last two when it is not `docs/system-map`. Then com
 
 **When Renovate or Dependabot updates the package** and the skill has changed, the check fails on that pull request until somebody runs `npx yagram skill` on its branch and commits the result.
 
-**Why no install hook does it:** npm and pnpm don't run your own `postinstall` when an install names a package, as `npm install yagram@latest` does. And a script of yagram's own would write into your repository unasked, which package managers rightly block or warn about. The check is what makes sure that nobody forgets.
+**Installing or updating the package never writes the skill.** Only `yagram init` and `yagram skill` do, and the check fails while a copy is old.
 
 ## In a page of your own
 
