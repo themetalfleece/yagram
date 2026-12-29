@@ -16,7 +16,7 @@ After a change in `src`, outside `src/page`, run `pnpm build` again: the command
 
 [AGENTS.md](AGENTS.md) holds the rules of the code, for people and agents alike.
 
-CI runs `validate`, `look` and `try` on every pull request, and shows there what it changes in yagram's own map.
+CI runs `validate`, `look` and `try` on every pull request, and shows there what it changes in yagram's own map. `try` runs on macOS too, each Monday and when you start the [Package](.github/workflows/package.yml) workflow by hand, such as before a release.
 
 ## Releasing
 
