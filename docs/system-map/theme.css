@@ -1,0 +1,47 @@
+/* The look of yagram's own map: violet, and lime for whatever is at work. */
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/figtree";
+
+:root {
+  --map-page: light-dark(#ffffff, #120a2e);
+  --map-header: light-dark(#5b2bff, #2a1478);
+  --map-raised: light-dark(#f3efff, #1b1142);
+  --map-inner-zone: light-dark(#ece5ff, #23164f);
+  --map-surface: light-dark(#ffffff, #1f1449);
+  --map-ink: light-dark(#1a0a4a, #f4f0ff);
+  --map-muted: light-dark(#5a4d85, #b9acdf);
+  --map-border: light-dark(#8674bd, #8370c4);
+  --map-line: light-dark(#ded4ff, #37286e);
+  --map-accent: light-dark(#5b2bff, #d6ff3f);
+  --map-on-accent: light-dark(#ffffff, #1a0a4a);
+  --map-uses: #d6ff3f;
+  --map-on-uses: #1a0a4a;
+  --map-used-by: #ffc2e2;
+  --map-on-used-by: #1a0a4a;
+  --map-focus: light-dark(#d6189b, #ffffff);
+  --map-font: "Figtree Variable", system-ui, sans-serif;
+  --map-type-heading:
+    760 2.25rem / 1.1 "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --map-type-section:
+    680 1.375rem / 1.25 "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --map-tracking-heading: -0.035em;
+  --map-tracking-section: -0.02em;
+  --map-radius: 14px;
+  --map-button-radius: 999px;
+  --map-surface-radius: 20px;
+}
+
+/* White on violet, in both schemes. */
+header {
+  --map-page: light-dark(#5b2bff, #2a1478);
+  --map-surface: light-dark(#4a1fe0, #1f0e5e);
+  --map-ink: #ffffff;
+  --map-muted: #e6deff;
+  --map-border: #c3b1ff;
+  --map-line: light-dark(#7d57ff, #4a34a0);
+  --map-accent: #d6ff3f;
+  --map-on-accent: #1a0a4a;
+  --map-removed: #ffd3d3;
+  --map-focus: #ffffff;
+  color: var(--map-ink);
+}
