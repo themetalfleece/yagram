@@ -12,7 +12,7 @@ import { DEFAULT_FOLDER, type LoadedMap, loadMap } from "../config/load-map.ts";
 import type { MapChanges } from "../config/page-map.types.ts";
 import { buildPage, servePage } from "../vite/page-server.ts";
 import type { PageOptions } from "../vite/plugin.ts";
-import { compilerAdvice, startMap } from "./init.ts";
+import { compilerAdvice, isStarter, startMap } from "./init.ts";
 import { otherVersionBeside, versionIn } from "./installed.ts";
 import { runCommand } from "./run-command.ts";
 import {
@@ -112,6 +112,13 @@ async function check(folder: string): Promise<void> {
     if (loaded.problems.length > 0) {
       console.error("The map and the code differ. See the yagram skill.");
     }
+    process.exitCode = 1;
+    return;
+  }
+  if (isStarter(loaded.config)) {
+    console.error(
+      "The map is still the one that `yagram init` starts, with boxes that stand for nothing of yours. Have your agent write it with /yagram ($yagram in Codex), or describe your own system in its files."
+    );
     process.exitCode = 1;
     return;
   }

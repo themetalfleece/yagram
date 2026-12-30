@@ -1,6 +1,6 @@
 /** Serves and builds the page. Its source is in this package, and a map's folder holds no HTML. */
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, extname, join, relative, resolve } from "node:path";
 import {
   build,
@@ -231,6 +231,11 @@ export async function buildPage({
   const config = pageConfig({ loaded, options });
   const target =
     outDir ?? resolve(loaded.folder, loaded.config.outDir ?? "dist");
+  if (statSync(target, { throwIfNoEntry: false })?.isFile()) {
+    throw new Error(
+      `${target} is a file, and the page needs a folder. Name one with --out, or as \`outDir\` in map.config.ts.`
+    );
+  }
   const isNamed = outDir !== undefined || loaded.config.outDir !== undefined;
   if (!isNamed && hasOtherPage(target)) {
     throw new Error(
