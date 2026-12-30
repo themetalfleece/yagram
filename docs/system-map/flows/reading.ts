@@ -112,7 +112,7 @@ export const READING: FlowGroup = {
       startedBy: "Anyone who has the page open",
       steps: [
         {
-          text: 'You pick what happens from a list, or search for a word, such as "refund". The search looks through every flow and every case.',
+          text: 'You pick what happens from a list, or search for a word, such as "refund". The search looks through all of the map: what happens, the boxes and what every table lists.',
           signals: ["look"],
           proof: [
             {
@@ -120,8 +120,8 @@ export const READING: FlowGroup = {
               from: "export function FlowFinder(",
             },
             {
-              file: "src/page/model/flow-finder.ts",
-              from: "export function searchFlows(",
+              file: "src/page/model/map-search.ts",
+              from: "export function searchAll(",
             },
           ],
         },
@@ -268,7 +268,7 @@ export const READING: FlowGroup = {
           ],
         },
         {
-          text: "The agent reads the code that decides the answer. Claude Code and Codex are started with their own limits for only reading your files.",
+          text: "The agent reads the code that decides the answer. Claude Code and Codex are started with their own limits for only reading your files. The page shows what they do meanwhile.",
           signals: ["study"],
           code: {
             file: "src/ask/agent.ts",

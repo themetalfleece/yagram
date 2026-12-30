@@ -1,16 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { usePickedItem } from "#page/picked-item.hooks.ts";
 import { bringWithin } from "#page/scroll.ts";
 
 /** Which workspace is picked. `frameRef` goes on what the drawing scrolls in, to have it in sight. */
 export function usePicked({
-  first,
   isShown,
-}: {
-  first: string;
-  isShown: boolean;
-}) {
+  ...given
+}: Parameters<typeof usePickedItem>[0] & { isShown: boolean }) {
   const frameRef = useRef<HTMLElement>(null);
-  const [picked, setPicked] = useState(first);
+  const { picked, pick } = usePickedItem(given);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: hidden, it has no width to scroll in.
   useEffect(() => {
@@ -22,5 +20,5 @@ export function usePicked({
     }
   }, [picked, isShown]);
 
-  return { frameRef, picked, setPicked };
+  return { frameRef, picked, pick };
 }

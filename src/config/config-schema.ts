@@ -326,6 +326,7 @@ const systemSchema = shapeOf<SystemMap>()({
       shapeOf<Untold>()({ name: text, reason: text, list: text.optional() })
     )
     .optional(),
+  outside: z.array(z.strictObject({ name: text, reason: text })).optional(),
   searchHint: text.optional(),
   sections: z.array(sectionSchema).optional(),
 });

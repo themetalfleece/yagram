@@ -186,6 +186,9 @@ function checkMatches({
   ];
 }
 
+/** How many more arrows than parts a graph can have. Twice as many take the layout many seconds. */
+const MOST_ARROWS_OVER_PARTS = 400;
+
 function describeGraph({
   diagram,
   ...context
@@ -222,6 +225,14 @@ function describeGraph({
     }
   }
 
+  // Beyond what joins the parts once, each arrow makes the others harder to place, and to follow.
+  const isTangle = arrows.length - parts.length > MOST_ARROWS_OVER_PARTS;
+  if (isTangle) {
+    problems.push(
+      `${place} has ${arrows.length} arrows between ${parts.length} parts, which is too many to arrange or to read. Split it into several, or draw the folders or groups in place of what is in them.`
+    );
+  }
+
   const laid = layoutGraph({
     direction,
     nodes: parts.map(
@@ -234,7 +245,9 @@ function describeGraph({
         group,
       })
     ),
-    arrows: arrows.map(({ from, to, text }) => ({ from, to, text })),
+    arrows: isTangle
+      ? []
+      : arrows.map(({ from, to, text }) => ({ from, to, text })),
   });
   return {
     problems,

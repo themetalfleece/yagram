@@ -1548,3 +1548,55 @@ import Price from "other-library";
     ).toEqual([[], []]);
   });
 });
+
+describe("imports in forms that are seldom written", () => {
+  it.each([
+    {
+      what: "a name in quotes",
+      file: "src/a/a.ts",
+      code: 'import { "b-c" as b } from "../b/b";',
+    },
+    {
+      what: "an export under a name in quotes",
+      file: "src/a/a.ts",
+      code: 'export * as "b c" from "../b/b";',
+    },
+    {
+      what: "a component whose script is a file",
+      file: "src/a/a.vue",
+      code: '<template><p /></template>\n<script lang="ts" src="../b/b.ts"></script>',
+    },
+  ])("reads $what", ({ file, code }) => {
+    const found = codeFolders({ folder: "src" }).find(
+      repositoryOf({ [file]: code, "src/b/b.ts": "" })
+    );
+    expect(found).toContainEqual({ name: "a", uses: ["b"] });
+  });
+});
+
+describe("a page of MDX", () => {
+  const files = {
+    "package.json": "{}",
+    "web/package.json": '{ "name": "web" }',
+    "ui/package.json": '{ "name": "@shop/ui" }',
+    "web/src/parts/Price/Price.tsx": "export const a = 1;",
+    "web/src/parts/Price/Price.mdx":
+      'import { Row } from "../Row/Row";\nimport T from "@theme/Tabs";\nimport { b } from "@shop/ui";\n',
+    "web/src/parts/Row/Row.tsx": "export const Row = 1;",
+    "web/src/parts/Notes/notes.mdx": 'import { Row } from "../Row/Row";',
+  };
+
+  it("adds what it imports to a thing with code, and is none by itself", () => {
+    expect(
+      codeFolders({ folder: "web/src/parts" }).find(repositoryOf(files))
+    ).toEqual([
+      { name: "Price", uses: ["Row"] },
+      { name: "Row", uses: [] },
+    ]);
+  });
+
+  it("shows which workspace its own one imports", () => {
+    const found = npmWorkspaces().find(repositoryOf(files));
+    expect(found.find(({ path }) => path === "web")?.imports).toEqual(["ui"]);
+  });
+});

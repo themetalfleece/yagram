@@ -2,6 +2,7 @@ import { answerAddress, partAddress, TOUR_ADDRESS } from "#config/addresses.ts";
 import type { PageMap } from "#config/page-map.types.ts";
 import type { AskedMap } from "./asked-map.ts";
 import { type Found, findByHash, hashOf } from "./flow-finder.ts";
+import { itemsOf } from "./part-items.ts";
 import { pathOf } from "./relations.ts";
 
 /** The addresses of the views but the running system's, which any other address shows. */
@@ -9,6 +10,15 @@ export const CODEBASE_HASH = "#codebase";
 export const CHANGES_HASH = "#changes";
 
 export type View = "system" | "codebase" | "changes";
+
+export const VIEW_NAMES: Record<View, string> = {
+  system: "Running system",
+  codebase: "Codebase",
+  changes: "Changes",
+};
+
+/** A thing in a part, by its name there. */
+export type Item = { name: string };
 
 /** What the page shows. */
 export type MapState = {
@@ -18,8 +28,13 @@ export type MapState = {
   stepIndex: number;
   /** The step of the tour it is on, by its index. The one after the last has the whole system. */
   tourIndex: number;
-  /** What is typed in the search of flows. */
+  /** What is typed in the search. */
   query: string;
+  /**
+   * The thing that the address names in the part that shows. Each address makes one anew, so that a
+   * link leads to it also when the reader has picked another meanwhile.
+   */
+  item: Item | undefined;
   /**
    * The address of the part each view is on: none for the flows, or the codebase's first. The
    * tour's has no step. An answer's own page is a part of the first view.
@@ -82,7 +97,7 @@ export function openFlow({
  */
 export function openAddress({
   map,
-  state,
+  state: last,
   hash: given,
 }: {
   map: AskedMap;
@@ -91,6 +106,7 @@ export function openAddress({
 }): MapState {
   // Without one, the page shows what it was made to open on, also after the way back to it.
   const hash = given.length > 1 ? given : (map.opensOn ?? given);
+  const state = { ...last, item: undefined };
   const views = viewsOf(map);
   if (hash === CODEBASE_HASH && views.includes("codebase")) {
     return {
@@ -123,12 +139,19 @@ export function openAddress({
   for (const view of ["system", "codebase"] as const) {
     const parts = view === "system" ? map.system?.parts : map.codebase;
     // An address the visitor pasted may have its letters escaped.
-    if (parts?.some((part) => partAddress(part) === readable(hash)) === true) {
-      return {
-        ...state,
-        view,
-        parts: { ...state.parts, [view]: readable(hash) },
-      };
+    const address = readable(hash);
+    for (const part of parts ?? []) {
+      const own = partAddress(part);
+      if (address === own || address.startsWith(`${own}:`)) {
+        const name = address.slice(own.length + 1);
+        const isThere = itemsOf(part).some((item) => item.name === name);
+        return {
+          ...state,
+          view,
+          parts: { ...state.parts, [view]: own },
+          item: isThere ? { name } : undefined,
+        };
+      }
     }
   }
 
@@ -173,6 +196,7 @@ export function firstState({
       stepIndex: 0,
       tourIndex: 0,
       query: "",
+      item: undefined,
       parts: { system: undefined, codebase: undefined },
     },
     hash,

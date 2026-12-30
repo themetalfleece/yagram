@@ -10,9 +10,20 @@ import {
 import { join, relative, resolve, sep } from "node:path";
 import { withoutComments } from "../code/comments.ts";
 import { hasConfig, refuseUnreadable } from "../config/load-map.ts";
+import type { MapConfig } from "../config/map.types.ts";
 import { findSkillFolders, installSkill, sharedFolders } from "./skill.ts";
 
 const TEMPLATE = resolve(import.meta.dirname, "../../template");
+
+/** What the starter says of its one box, and no map that somebody wrote. */
+const PLACEHOLDER = "Replace this box with the parts of your own system.";
+
+/** Whether a map is still the one that is started here. */
+export function isStarter({ system }: MapConfig): boolean {
+  return Object.values(system?.nodes ?? {}).some(({ details = [] }) =>
+    details.includes(PLACEHOLDER)
+  );
+}
 
 /** The paths a config of TypeScript lists under a name, or nothing when it has no such list. */
 function pathsIn({
@@ -84,7 +95,7 @@ export function compilerAdvice({
   return `${advice} If that has none yet, name ${built} in it too: TypeScript leaves that out by itself only while there is no exclude.`;
 }
 
-/** Starts a map in `folder` and installs the skill. Returns the files it wrote, from the root. */
+/** Starts a map in `folder` and installs the skill. Returns the files it wrote, from the root, and of the skill the main one. */
 export function startMap({
   root,
   folder,

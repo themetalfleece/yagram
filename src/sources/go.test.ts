@@ -169,3 +169,67 @@ describe("goModules", () => {
     ]);
   });
 });
+
+describe("what Go builds and is written another way", () => {
+  function usesOf(files: Record<string, string>) {
+    return goFolders({ folder: "." }).find(
+      exampleRepository({
+        "go.mod": "module x",
+        "b/b.go": "package b",
+        ...files,
+      })
+    );
+  }
+
+  it.each([
+    {
+      what: "indented",
+      code: ' package a\n\n import (\n\t "x/b"\n )\n var c = 1\n',
+    },
+    { what: "on one line", code: 'package a; import "x/b"' },
+    {
+      what: "after a package named like a declaration",
+      code: 'package css\nimport "x/b"',
+    },
+    {
+      what: "with a bracket in a comment",
+      code: 'package a\nimport (\n\t"fmt" // (:\n\t"x/b"\n)',
+    },
+    {
+      what: "after code of C",
+      code: 'package a\n/*\nconst int c;\n"x/c"\n*/\nimport "C"\nimport "x/b"',
+    },
+    {
+      what: "before a string of many megabytes",
+      code: `package a\nimport "x/b"\nconst c = "${"x".repeat(17_000_000)}"`,
+    },
+  ])("reads an import $what", ({ code }) => {
+    expect(usesOf({ "a/a.go": code })).toContainEqual({
+      name: "a",
+      uses: ["b"],
+    });
+  });
+
+  it("takes no string of the code itself for an import", () => {
+    const code = 'package a\n func f() { print("x/b") }\n';
+    expect(usesOf({ "a/a.go": code })).toContainEqual({ name: "a", uses: [] });
+  });
+
+  it("follows a module that stands in the place of another, under its own name", () => {
+    const files = exampleRepository({
+      "a/go.mod":
+        "module x/a\n\nrequire y/b v1.0.0\n\nreplace (\n\ty/b v1.0.0 => ../b\n\t// y/c => ../c\n)\n",
+      "a/one/a.go": 'package one\nimport "y/b/sub"\n',
+      "b/go.mod": "module z/b\n",
+      "b/sub/b.go": "package sub\n",
+    });
+    expect(goModules().find(files)).toMatchObject([
+      { path: "a", imports: ["b"], libraries: [] },
+      { path: "b", imports: [] },
+    ]);
+    expect(goFolders({ folder: "." }).find(files)).toContainEqual({
+      name: "a",
+      uses: ["b"],
+    });
+  });
+});

@@ -10,6 +10,7 @@ import {
 } from "#page/model/flow-finder.ts";
 import {
   firstState,
+  type Item,
   type MapState,
   openAddress,
   openFlow,
@@ -53,6 +54,14 @@ function linksInSight(): HTMLAnchorElement[] {
   );
 }
 
+/** What the address names in the part that shows, or the button in it. */
+function soughtElement(): HTMLElement | SVGElement | undefined {
+  const sought = document.querySelector<HTMLElement | SVGElement>(
+    "main:not([hidden]) [data-sought]"
+  );
+  return sought?.querySelector<HTMLElement>("button") ?? sought ?? undefined;
+}
+
 /**
  * Where to open the part that the address leads to: where it was left by a link, for who goes back to
  * it, and its top for any other way.
@@ -64,9 +73,18 @@ function useWayBack() {
   const place = useRef(AT_TOP);
 
   useEffect(() => {
-    function handleClick({ target }: MouseEvent) {
+    function handleClick(event: MouseEvent) {
+      const { target } = event;
+      // With one of these a browser opens it elsewhere, and this page stays as it is.
+      if (event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
       const link = target instanceof Element ? target.closest("a") : null;
-      if (link !== null && link.hash !== "") {
+      if (link !== null && link.hash !== "" && link.hash === location.hash) {
+        // The address stays, so nothing else tells of it, and the reader may have gone from there.
+        pressed.current = link.hash;
+        dispatchEvent(new HashChangeEvent("hashchange"));
+      } else if (link !== null && link.hash !== "") {
         left.set(location.hash, {
           top: scrollY,
           hash: link.hash,
@@ -112,32 +130,47 @@ export function useMapState(map: AskedMap) {
     return () => removeEventListener("hashchange", handleHashChange);
   }, [map]);
 
-  const { view, parts } = state;
+  const { view, parts, item } = state;
   const place = `${view} ${parts.system} ${parts.codebase}`;
-  const lastPlace = useRef(place);
+  const last = useRef<{ place: string; item: Item | undefined }>({
+    place,
+    item: undefined,
+  });
   useEffect(() => {
-    // Another part starts at its top, wherever the link to it was, unless a reader comes back to it.
-    if (lastPlace.current === place) {
+    const isMoved = last.current.place !== place;
+    if (!isMoved && last.current.item === item) {
       return;
     }
-    lastPlace.current = place;
-    // But an answer that has just come has the focus, and is in sight.
-    if (document.activeElement?.closest("[data-answer]") == null) {
-      scrollTo({ top: wayBackRef.current.top });
-    }
-    const { hash, index } = wayBackRef.current;
+    last.current = { place, item };
+    const back = wayBackRef.current;
     wayBackRef.current = AT_TOP;
+    // Whoever comes back finds the page as they left it, and not at what the address names.
+    const isBack = back !== AT_TOP;
+    const sought = item === undefined || isBack ? undefined : soughtElement();
+    if (sought !== undefined) {
+      sought.scrollIntoView({ block: "center" });
+      sought.focus({ preventScroll: true });
+      return;
+    }
+    // Another part starts at its top, wherever the link to it was. But an answer that has just come
+    // has the focus, and is in sight.
+    if (
+      (isMoved || isBack) &&
+      document.activeElement?.closest("[data-answer]") == null
+    ) {
+      scrollTo({ top: back.top });
+    }
     // What has gone out of sight still has the focus here, and loses it a moment later.
     const active = document.activeElement;
     if (active === document.body || isInClosed(active)) {
-      const link = linksInSight()[index];
-      if (link !== undefined && link.hash === hash) {
+      const link = linksInSight()[back.index];
+      if (link !== undefined && link.hash === back.hash) {
         link.focus({ preventScroll: true });
       } else {
         focusView();
       }
     }
-  }, [place, wayBackRef]);
+  }, [place, item, wayBackRef]);
 
   /** Opens a flow or case, and gives the page its address without a step in the history. */
   function open(found: Found) {

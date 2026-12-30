@@ -25,6 +25,31 @@ function describeOne({
   });
 }
 
+it("refuses a tangle that would take minutes to arrange, and draws what is only large", () => {
+  function graphOf({ parts, arrows }: { parts: number; arrows: number }) {
+    return describeOne({
+      diagram: {
+        kind: "graph",
+        label: "Modules",
+        nodes: Object.fromEntries(
+          Array.from({ length: parts }, (_, index) => [
+            `m${index}`,
+            { title: `m${index}` },
+          ])
+        ),
+        arrows: Array.from({ length: arrows }, (_, index) => ({
+          from: `m${index % parts}`,
+          to: `m${(index * 7 + 1) % parts}`,
+        })),
+      },
+    }).problems;
+  }
+  expect(graphOf({ parts: 400, arrows: 1200 })).toEqual([
+    expect.stringContaining("has 1200 arrows between 400 parts"),
+  ]);
+  expect(graphOf({ parts: 60, arrows: 60 })).toEqual([]);
+});
+
 describe("namesListed", () => {
   it.each<[string, string]>([
     ["a constant array", 'export const LIST = ["open", "in-use"] as const;'],

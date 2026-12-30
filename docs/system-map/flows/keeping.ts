@@ -13,7 +13,7 @@ export const KEEPING: FlowGroup = {
           text: "Your CI runs `yagram check`, as it runs your tests.",
           signals: ["command", "load"],
           proof: [
-            { file: "skills/yagram/SKILL.md", from: "10. **Wire it in**" },
+            { file: "skills/yagram/starting.md", from: "10. **Wire it in**" },
             { file: "src/cli/cli.ts", from: "async function check(" },
           ],
         },
@@ -64,6 +64,23 @@ export const KEEPING: FlowGroup = {
               },
               proof: [
                 { file: "src/cli/cli.ts", from: "async function check(" },
+              ],
+            },
+          ],
+        },
+        {
+          id: "service",
+          when: "The code uses an outside service that the map doesn't have",
+          after: 3,
+          steps: [
+            {
+              text: "The check knows some thirty services, such as Stripe, by the package that speaks to them. It fails and names the one that is missing.",
+              signals: ["problems", "result"],
+              proof: [
+                {
+                  file: "src/check/outside-services.ts",
+                  from: "export function checkOutsideServices(",
+                },
               ],
             },
           ],
@@ -190,7 +207,7 @@ export const KEEPING: FlowGroup = {
           text: "The check compares names on every change, but it can't tell when a sentence is no longer true. So your CI also runs `yagram due` each week.",
           signals: ["command"],
           proof: [
-            { file: "skills/yagram/SKILL.md", from: "10. **Wire it in**" },
+            { file: "skills/yagram/starting.md", from: "10. **Wire it in**" },
             { file: ".github/workflows/map-due.yml" },
           ],
         },

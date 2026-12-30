@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { citedIn } from "./FlowPlayer.data.ts";
+import { citedIn, documentAddress } from "./FlowPlayer.data.ts";
 import type { FlowCitationProps } from "./FlowPlayer.types.ts";
 import styles from "./FlowPlayer.module.css";
 
@@ -20,7 +20,7 @@ export function FlowCitation({ citation, shown }: FlowCitationProps) {
           {address === undefined ? (
             <span>{name}</span>
           ) : (
-            <a href={address.replaceAll("{name}", () => name)}>{name}</a>
+            <a href={documentAddress({ address, name })}>{name}</a>
           )}
           {numbers.length > 0 && <span>{` ${numbers.join(", ")}`}</span>}
         </Fragment>

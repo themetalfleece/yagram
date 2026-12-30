@@ -102,6 +102,17 @@ describe("buildPage", () => {
   }, 60_000);
 });
 
+it("says so when it is to build into a file", async () => {
+  write({
+    file: "map/map.config.mjs",
+    text: 'export default { title: "Map", codebase: { sections: [{ kind: "facts", title: "Limits", facts: [{ value: "3", description: "tries" }] }] } };',
+  });
+  write({ file: "page.html", text: "" });
+  await expect(
+    buildPage({ folder: join(root, "map"), outDir: join(root, "page.html") })
+  ).rejects.toThrow("is a file, and the page needs a folder");
+});
+
 describe("servePage", () => {
   it("builds the look with the plugins the config names", async () => {
     write({

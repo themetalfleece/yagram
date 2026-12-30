@@ -152,6 +152,7 @@ export function serveLive({
         compareWith,
         signal: left.signal,
         onProgress: (text) => say({ progress: text }),
+        onActivity: (text) => say({ activity: text }),
       });
       say({ answer, isStale });
     } catch (error) {

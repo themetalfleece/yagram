@@ -3,7 +3,8 @@ import type { PageMap, PagePart, PageSystem } from "#config/page-map.types.ts";
 import type { MapComponents } from "#page/components.types.ts";
 import type { AskedMap } from "#page/model/asked-map.ts";
 import type { Found } from "#page/model/flow-finder.ts";
-import type { MapState } from "#page/model/map-state.ts";
+import type { Place } from "#page/model/map-search.ts";
+import type { Item, MapState } from "#page/model/map-state.ts";
 
 export interface MapPageProps {
   map: PageMap;
@@ -29,6 +30,8 @@ export interface MapViewsProps {
 
 export interface SystemViewProps {
   system: PageSystem;
+  /** Where a search can lead besides the flows. */
+  places: Place[];
   shown: Found;
   state: MapState;
   onOpen: (found: Found) => void;
@@ -43,6 +46,12 @@ export interface PartsProps {
   system: PageSystem | undefined;
   /** The address of the one that shows. */
   shown: string | undefined;
+  /** What the address names in it. */
+  item: Item | undefined;
+  /** Stands beside the title of the one that shows. */
+  aside?: ReactNode;
+  /** Stands under it. */
+  results?: ReactNode;
 }
 
 export interface PartTab {
@@ -60,4 +69,6 @@ export interface PartProps {
   part: PagePart;
   /** The rest of them are in the page too, and hidden. */
   isShown: boolean;
+  /** What of it to lead the reader to. */
+  item: Item | undefined;
 }

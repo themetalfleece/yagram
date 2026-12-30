@@ -112,3 +112,19 @@ describe("cargoWorkspaces", () => {
     );
   });
 });
+
+describe("the manifests of older editions of Rust", () => {
+  it("reads the names that Cargo still takes in them", () => {
+    const found = cargoWorkspaces().find(
+      exampleRepository({
+        "a/Cargo.toml":
+          '[project]\nname = "a"\n\n[build_dependencies]\nb = { path = "../b" }\n',
+        "b/Cargo.toml": '[package]\nname = "b"\n',
+      })
+    );
+    expect(found).toMatchObject([
+      { path: "a", imports: ["b"] },
+      { path: "b", imports: [] },
+    ]);
+  });
+});

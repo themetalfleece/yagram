@@ -273,6 +273,8 @@ An arrow comes with the later of its two boxes. To hold one back for a later ste
 
 ## The agent that answers
 
+**While it works, the page shows what it does**, such as the file it reads, when the agent is Claude Code or Codex. yagram asks them for their events with `--output-format stream-json` and `--json`. Give `claude` an `--output-format` of your own to go without.
+
 **Any agent will do** that reads a prompt from its input and prints a reply: `--agent "my-agent --quiet"`, or the variable `YAGRAM_AGENT`. Quote a part with spaces in it. It uses your agent's account, and the company behind the agent may receive the code it reads. yagram itself sends nothing anywhere. `claude` gets its tools for reading alone, and `codex` its read-only sandbox, without the commands your rules let out of it, also when you add options of your own, as in `--agent "claude --model opus"`. Only an option that is about just that takes its place: another sandbox for `codex`, such as `--sandbox`, or other tools for `claude`, such as `--tools`. The sandbox limits what `codex` runs on your computer, and not its web search, or the MCP servers and connectors you gave it. A command of your own has whatever rights it has. The bar works on your own computer alone, and a built page has none. Other programs on that computer can ask too, so don't run `yagram dev` on one you share with people you don't trust.
 
 ## Sources
@@ -311,6 +313,8 @@ npx yagram index --scip index.scip
 ```ts
 source: indexedFolders({ folder: "shop" }),
 ```
+
+Where several files of one other folder define what is used, as with a package, the file names that folder, with a slash at its end. Otherwise no index says which one is meant: `yagram index` leaves the use out and lists it, up to ten of them, so that you can add an arrow the map needs.
 
 Tests are left out, also those that Rust keeps in the file they test. In Rust, take the crates from `cargoWorkspaces`, and use the index for the modules inside one: rust-analyzer says nothing of a feature that was off, nor of a crate that only passes others on.
 
@@ -356,7 +360,7 @@ A dark colour cannot be read in the dark scheme, nor a light one in the light sc
 
 ## The skill, and keeping it in step
 
-[The skill](../skills/yagram/SKILL.md) is copied into your repository, so every agent finds it and you see its changes in review. With its folders under `skills` in the config, as `init` writes, the check fails while a copy is not the installed version's. Put what is particular to your repository in a skill of its own that points to it, since an update overwrites the copies.
+[The skill](../skills/yagram/SKILL.md) is copied into your repository, with the files it names, so every agent finds it and you see its changes in review. With its folders under `skills` in the config, as `init` writes, the check fails while a copy is not the installed version's. Put what is particular to your repository in a skill of its own that points to it, since an update overwrites the copies.
 
 pnpm finds the skill in the package by itself, and says that `yagram skills` await approval. You need not approve them: that would link the same skill a second time, under another name.
 

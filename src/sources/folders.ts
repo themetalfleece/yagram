@@ -1,7 +1,7 @@
 import { isBuiltin } from "node:module";
 import { posix } from "node:path";
 import { z } from "zod";
-import { isCodeFile, isUnderTests } from "../code/code-files.ts";
+import { canImport, isCodeFile, isUnderTests } from "../code/code-files.ts";
 import {
   type Alias,
   aliasesOf,
@@ -404,7 +404,16 @@ export function codeFolders({
         isNuxt: isOfNuxt({ folder, uses: used.has("nuxt"), files }),
         nuxtFolders: nuxtFoldersIn(repository),
       });
-      for (const file of inside) {
+      // A page of MDX adds what it imports to a thing that has code, and is no thing by itself.
+      const withCode = new Set(inside.map(nameAt));
+      const pages = files.filter(
+        (file) =>
+          !isCodeFile(file) &&
+          canImport(file) &&
+          pathIn({ folder, path: file })?.includes("/") === true &&
+          withCode.has(nameAt(file))
+      );
+      for (const file of [...inside, ...pages]) {
         const name = nameAt(file);
         if (name === undefined) {
           continue;
@@ -432,7 +441,8 @@ export function codeFolders({
           }
           const place = placeOf({ path, from: file, aliases, nearest });
           if (place === undefined) {
-            if (isAlias({ path, from: file })) {
+            // The tool that shows a page of MDX has aliases of its own, as `@theme`.
+            if (isCodeFile(file) && isAlias({ path, from: file })) {
               const [alias = ""] = path.split("/");
               const imports = unknown.get(alias) ?? [];
               unknown.set(alias, [...imports, { path, from: file }]);

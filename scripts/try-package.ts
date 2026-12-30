@@ -402,6 +402,24 @@ async function tryWith({
   );
   await installed("yagram", "skill");
   await installed("yagram", "init");
+  const started = await outcomeOf({
+    command: process.execPath,
+    args: ["node_modules/yagram/bin/yagram.js", "check"],
+    folder,
+  });
+  expectThat(
+    !started.isDone && started.printed.includes("yagram init"),
+    `${manager.name}: check passes a map that nobody has written.`
+  );
+  // Written, as far as the check can tell.
+  const system = join(folder, MAP, "system.ts");
+  write(
+    join(MAP, "system.ts"),
+    readFileSync(system, "utf8").replace(
+      "Replace this box with the parts of your own system.",
+      "Holds what the shop sells."
+    )
+  );
   await installed("yagram", "check");
   await installed("yagram", "build");
   expectThat(

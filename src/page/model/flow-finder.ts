@@ -85,51 +85,52 @@ function textsOf(steps: PageStep[]): string[] {
   return steps.map(({ text }) => text);
 }
 
-/** Whether the case and its flow's title hold every word, and the case itself at least one. */
-function isCaseFound({
-  words,
-  flow,
-  flowCase,
-}: {
-  words: string[];
-  flow: PageFlow;
-  flowCase: PageCase;
-}): boolean {
-  const texts = [flowCase.when, ...textsOf(flowCase.steps)];
-  return (
-    holdsWords({ words, texts: [flow.title, ...texts] }) &&
-    words.some((word) => holdsWords({ words: [word], texts }))
-  );
+/** The words that are looked for. */
+export function wordsOf(query: string): string[] {
+  return plain(query)
+    .split(/\s+/)
+    .filter((word) => word !== "");
 }
 
 /**
  * How well something fits a search, the lower the better: by its own name, whole, in part or by its
- * words, then by its flow's name, and last by what its steps say.
+ * words, then with the name of what it is in, and last by what it says. Nothing when it lacks a word,
+ * or has none of its own.
  */
-function rankOf({
-  found: { flow, flowCase },
+export function rankOf({
   words,
+  name,
+  within,
+  text,
 }: {
-  found: Found;
   words: string[];
-}): number {
+  name: string;
+  within: string;
+  text: string;
+}): number | undefined {
   const phrase = words.join(" ");
-  const name = plain(flowCase?.when ?? flow.title);
-  if (name === phrase) {
+  const own = plain(name);
+  if (own === phrase) {
     return 0;
   }
-  if (name.includes(phrase)) {
+  if (own.includes(phrase)) {
     return 1;
   }
-  if (holdsWords({ words, texts: [name] })) {
+  if (holdsWords({ words, texts: [own] })) {
     return 2;
   }
-  return holdsWords({ words, texts: [flow.title, name] }) ? 3 : 4;
+  const hasOwn = words.some((word) =>
+    holdsWords({ words: [word], texts: [own, text] })
+  );
+  if (!hasOwn || !holdsWords({ words, texts: [within, own, text] })) {
+    return undefined;
+  }
+  return holdsWords({ words, texts: [within, own] }) ? 3 : 4;
 }
 
 /**
- * Every flow and every case that holds all the words of `query`, the best fit first. Those that fit
- * as well as each other stay in the order they are written.
+ * Every flow and every case that holds all the words of `query`, the best fit first, with how well it
+ * fits. Those that fit as well as each other stay in the order they are written.
  */
 export function searchFlows({
   groups,
@@ -137,25 +138,38 @@ export function searchFlows({
 }: {
   groups: PageFlowGroup[];
   query: string;
-}): Found[] {
-  const words = plain(query)
-    .split(/\s+/)
-    .filter((word) => word !== "");
-
-  const all = groups.flatMap(({ title: group, flows }) =>
-    flows.flatMap((flow): Found[] => {
-      const isFound = holdsWords({
-        words,
-        texts: [group, flow.title, flow.startedBy, ...textsOf(flow.steps)],
-      });
-      const cases = flow.cases
-        .filter((flowCase) => isCaseFound({ words, flow, flowCase }))
-        .map((flowCase) => ({ flow, flowCase }));
-      return isFound ? [{ flow, flowCase: undefined }, ...cases] : cases;
-    })
-  );
-  return all
-    .map((found) => ({ found, rank: rankOf({ found, words }) }))
-    .toSorted((first, second) => first.rank - second.rank)
-    .map(({ found }) => found);
+}): (Found & { rank: number })[] {
+  const words = wordsOf(query);
+  return groups
+    .flatMap(({ title: group, flows }) =>
+      flows.flatMap((flow) => {
+        const { title, startedBy, steps, cases } = flow;
+        const all: (Found & { rank: number | undefined })[] = [
+          {
+            flow,
+            flowCase: undefined,
+            rank: rankOf({
+              words,
+              name: title,
+              within: "",
+              text: [group, startedBy, ...textsOf(steps)].join(" "),
+            }),
+          },
+          ...cases.map((flowCase) => ({
+            flow,
+            flowCase,
+            rank: rankOf({
+              words,
+              name: flowCase.when,
+              within: title,
+              text: textsOf(flowCase.steps).join(" "),
+            }),
+          })),
+        ];
+        return all.flatMap(({ rank, ...found }) =>
+          rank === undefined ? [] : [{ ...found, rank }]
+        );
+      })
+    )
+    .toSorted((first, second) => first.rank - second.rank);
 }

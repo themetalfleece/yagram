@@ -1,6 +1,7 @@
 import {
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   writeFileSync,
@@ -11,8 +12,19 @@ import { DEFAULT_FOLDER, hasConfig, loadConfig } from "../config/load-map.ts";
 import type { MapConfig } from "../config/map.types.ts";
 import { runCommand } from "./run-command.ts";
 
+const SHIPPED = resolve(import.meta.dirname, "../../skills");
+
+/** The file an agent opens, which names the others beside it where they are due. */
 const NAME = "yagram/SKILL.md";
-const SHIPPED = resolve(import.meta.dirname, "../../skills", NAME);
+
+/** All files of the skill, that one first. */
+const FILES = [
+  NAME,
+  ...readdirSync(join(SHIPPED, "yagram"))
+    .map((name) => `yagram/${name}`)
+    .filter((name) => name !== NAME)
+    .toSorted(),
+];
 
 /** The folder most agents read skills from, and Claude Code's, which reads no other. */
 const SHARED = ".agents/skills";
@@ -73,7 +85,7 @@ export async function locateSkill(
   };
 }
 
-/** Installs this version's skill, over an earlier one, and returns where it is. */
+/** Installs this version's skill, over an earlier one, and returns where its main file is. */
 export function installSkill({
   root,
   folder,
@@ -81,10 +93,12 @@ export function installSkill({
   root: string;
   folder: string;
 }): string {
-  const file = resolve(root, folder, NAME);
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, readFileSync(SHIPPED));
-  return relative(root, file);
+  for (const name of FILES) {
+    const file = resolve(root, folder, name);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, readFileSync(join(SHIPPED, name)));
+  }
+  return relative(root, resolve(root, folder, NAME));
 }
 
 /**
@@ -95,7 +109,7 @@ function wordsOf(text: string): string {
   return text.replace(/[^\p{Letter}\p{Number}#./:=@$]+/gu, "");
 }
 
-/** Whether the skill in a folder is this version's, however a formatter wrapped it. */
+/** Whether the skill in a folder is this version's, all of it, however a formatter wrapped it. */
 export function hasSkill({
   root,
   folder,
@@ -103,12 +117,14 @@ export function hasSkill({
   root: string;
   folder: string;
 }): boolean {
-  const file = resolve(root, folder, NAME);
-  return (
-    existsSync(file) &&
-    wordsOf(readFileSync(file, "utf8")) ===
-      wordsOf(readFileSync(SHIPPED, "utf8"))
-  );
+  return FILES.every((name) => {
+    const file = resolve(root, folder, name);
+    return (
+      existsSync(file) &&
+      wordsOf(readFileSync(file, "utf8")) ===
+        wordsOf(readFileSync(join(SHIPPED, name), "utf8"))
+    );
+  });
 }
 
 /** What is wrong with the skill in a folder that the config names. */

@@ -457,6 +457,11 @@ export type SystemMap = {
    */
   tour?: TourStep[] | undefined;
   untold?: Untold[] | undefined;
+  /**
+   * The outside services that the code uses and the drawing leaves out, each with why. The check
+   * names one it finds, such as Stripe, when nothing here does.
+   */
+  outside?: { name: string; reason: string }[] | undefined;
   /** Words to suggest in the search field. */
   searchHint?: string | undefined;
   /** The pages beside the flows and the tour, each with a tab at the top, in this order. */

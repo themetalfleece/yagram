@@ -9,10 +9,10 @@ import type { EntryPickerProps } from "./EntryPicker.types.ts";
 import styles from "./EntryPicker.module.css";
 
 /** Grouped buttons, one per entry, that light up what the pressed one uses and what uses it. */
-export function EntryPicker({ part }: EntryPickerProps) {
+export function EntryPicker({ part, item }: EntryPickerProps) {
   const { id, entries, first, hint, words } = part;
   const { Surface } = useComponents();
-  const { picked, handlePick } = usePickedEntry(first);
+  const { picked, handlePick } = usePickedEntry({ part, first, item });
   const entry = entries.find(({ name }) => name === picked);
   const users = usersOf({ entries, name: picked });
 
@@ -35,6 +35,7 @@ export function EntryPicker({ part }: EntryPickerProps) {
                   <EntryButton
                     key={name}
                     name={name}
+                    isSought={name === item?.name}
                     relation={relationTo({ picked: entry, name, users })}
                     onPick={handlePick}
                   />

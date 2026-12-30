@@ -10,6 +10,10 @@
   flex: 2 1 260px;
 }
 
+.alone {
+  flex-basis: 360px;
+}
+
 /* The field in it can be the design system's own, so its place is given around it. */
 .search {
   flex: 1.5 1 220px;
@@ -26,7 +30,7 @@
   gap: var(--map-space-2);
 
   /* It stays there without words, so what it comes to say is read out. */
-  &:not(:has(#found-flows, .count:not(:empty))) {
+  &:not(:has(.found, .count:not(:empty))) {
     margin-block-start: calc(-1 * var(--map-space-2));
   }
 }
@@ -39,6 +43,11 @@
   max-block-size: 152px;
   padding: var(--map-space-1);
   overflow-y: auto;
+}
+
+.within {
+  color: var(--map-muted);
+  font-weight: normal;
 }
 
 .count {

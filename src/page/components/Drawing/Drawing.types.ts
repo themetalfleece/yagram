@@ -46,6 +46,8 @@ export interface DrawnNodeProps {
   change?: Change | undefined;
   /** That is written at its right corner, since an arrow ends at the left one. */
   isChangeAtEnd?: boolean | undefined;
+  /** The address names it, so the page goes to it. */
+  isSought?: boolean | undefined;
   onPick: (id: string) => void;
 }
 

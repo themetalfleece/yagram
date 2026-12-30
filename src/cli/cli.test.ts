@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -304,6 +305,14 @@ describe("startMap", () => {
       "dist/\nnode_modules/\n"
     );
     expect(() => startMap({ root, folder })).toThrow("already has");
+    // It is right about its own two boxes, and says nothing of the repository.
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      [join(import.meta.dirname, "cli.ts"), "check", folder],
+      { cwd: root, encoding: "utf8" }
+    );
+    expect(stderr).toContain("still the one that `yagram init` starts");
+    expect(status).toBe(1);
   });
 
   it("starts none where Vite can't read it, and says why", async () => {
@@ -548,6 +557,17 @@ describe("the skill", () => {
     expect(installSkill({ root, folder: join(root, "a/b") })).toBe(
       "a/b/yagram/SKILL.md"
     );
+
+    // The files it names count as it does, also one that an earlier version did not have.
+    writeFileSync(file, shipped);
+    for (const [, name = ""] of shipped.matchAll(/\]\((\w+\.md)\)/g)) {
+      const beside = join(file, "..", name);
+      const text = readFileSync(beside, "utf8");
+      rmSync(beside);
+      expect(checkSkill({ root, folder })).toHaveLength(1);
+      writeFileSync(beside, text);
+      expect(checkSkill({ root, folder })).toEqual([]);
+    }
 
     // What marks code and headings is a part of what it says.
     writeFileSync(file, shipped.replace("## ", "# "));
@@ -861,6 +881,77 @@ describe("due", () => {
     await once(command, "close");
     expect(complaint).not.toContain("EPIPE");
   }, 30_000);
+
+  it.each([
+    [false, "docs/map"],
+    [true, "docs/map"],
+    // Into the folder it was in, which holds more than the map.
+    [true, "map/of"],
+    [false, "map"],
+  ])(
+    "follows a map that moved, with its old folder kept: %s, from map to %s",
+    (isKept, moved) => {
+      function run(...args: string[]) {
+        const who = ["-c", "user.name=a", "-c", "user.email=a@example.com"];
+        spawnSync("git", [...who, ...args], { cwd: root });
+      }
+      function commit() {
+        run("add", "--all");
+        run("commit", "--quiet", "--no-verify", "-m", "one");
+      }
+      mkdirSync(join(root, "map"));
+      mkdirSync(join(root, "docs"));
+      const fact = `{ value: "3", description: "tries", proof: [{ file: "retry.py", from: "def retry" }] }`;
+      writeFileSync(
+        join(root, "map/map.config.mjs"),
+        `import "plug";\nimport { facts } from "./facts.mjs";\nexport default { title: "One", reviewed: "2026-02-01", codebase: { sections: [{ kind: "facts", title: "Limits", facts }] } };`
+      );
+      writeFileSync(
+        join(root, "map/facts.mjs"),
+        `export const facts = [${fact}];`
+      );
+      if (isKept) {
+        writeFileSync(join(root, "map/notes.md"), "Of something else.");
+      }
+      // A package of the map alone, which git does not have.
+      writeFileSync(join(root, ".gitignore"), "node_modules\n");
+      mkdirSync(join(root, "map/node_modules/plug"), { recursive: true });
+      writeFileSync(join(root, "map/node_modules/plug/index.js"), "export {};");
+      writeFileSync(
+        join(root, "map/node_modules/plug/package.json"),
+        '{"name":"plug","type":"module","main":"index.js"}'
+      );
+      writeFileSync(join(root, "retry.py"), "def retry():\n    return 3\n");
+      commit();
+      writeFileSync(join(root, "retry.py"), "def retry():\n    return 4\n");
+      commit();
+      if (moved !== "map") {
+        mkdirSync(join(root, moved));
+        renameSync(
+          join(root, "map/node_modules"),
+          join(root, moved, "node_modules")
+        );
+        for (const file of ["map.config.mjs", "facts.mjs"]) {
+          run("mv", `map/${file}`, `${moved}/${file}`);
+        }
+        commit();
+      }
+      if (isKept) {
+        writeFileSync(join(root, "map/notes.md"), "Changed.");
+      }
+      const { stdout, stderr } = spawnSync(
+        process.execPath,
+        [join(import.meta.dirname, "cli.ts"), "due", moved],
+        { cwd: root, encoding: "utf8" }
+      );
+      expect(stderr).not.toContain("Error");
+      expect(stdout).toContain(
+        `Changed since the map was read on 2026-02-01:\n${isKept ? "map/notes.md\n" : ""}retry.py\n`
+      );
+      expect(stdout).toContain('- Limits: "3: tries" (retry.py)');
+      expect(stdout).not.toContain("facts.mjs");
+    }
+  );
 
   it.each([
     ["the code changed on the branch it was merged into", true, false],

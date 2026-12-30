@@ -52,7 +52,7 @@ const workspacesSchema = z.array(
   })
 );
 
-/** What a source finds. An error of its own says which source of the map it was. */
+/** What a source finds in the files it can read. An error of its own says which source of the map it was. */
 function foundBy<Found>({
   source,
   name,
@@ -63,7 +63,11 @@ function foundBy<Found>({
   repository: Repository;
 }): Found {
   try {
-    const found = source.find(withoutFolders(repository));
+    // A list of its own, which one that sorts it changes for no other.
+    const found = source.find({
+      ...repository,
+      files: [...repository.files],
+    });
     if (!Array.isArray(found)) {
       throw new Error("Its find must return a list, and at once.");
     }
@@ -105,10 +109,13 @@ export function parsedFilesOf(config: MapConfig): string[] {
 function describeSection({
   section,
   repository,
+  readable,
   items,
 }: {
   section: Section;
   repository: Repository;
+  /** The same without folders, as a source is given it. */
+  readable: Repository;
   items: ItemsById;
 }): { part: PagePart; problems: string[] } {
   if (section.kind === "catalog") {
@@ -122,7 +129,7 @@ function describeSection({
     const found = foundBy({
       source: section.source,
       name: "workspaces",
-      repository,
+      repository: readable,
     });
     if (!workspacesSchema.safeParse(found).success) {
       throw new Error(
@@ -303,6 +310,8 @@ export function describeMap({
   claims: Claim[];
   textNow: TextNow;
 } {
+  // Once for all sources: it asks the disk about every file.
+  const readable = withoutFolders(repository);
   const catalogs = sectionsOf(config).filter(isCatalog);
   const told = config.told ?? [];
   const problems: string[] = [];
@@ -314,7 +323,7 @@ export function describeMap({
     if (items.has(id)) {
       problems.push(`Two lists of the map have the id "${id}".`);
     }
-    const found = foundBy({ source, name: id, repository });
+    const found = foundBy({ source, name: id, repository: readable });
     // Whoever wrote the source may have done so without a type check.
     if (found.some((item) => typeof item?.name !== "string")) {
       throw new Error(
@@ -348,7 +357,12 @@ export function describeMap({
 
   function describeSections(sections: Section[] = []): PagePart[] {
     return sections.map((section) => {
-      const described = describeSection({ section, repository, items });
+      const described = describeSection({
+        section,
+        repository,
+        readable,
+        items,
+      });
       const texts =
         "source" in section ? { ...section, source: undefined } : section;
       problems.push(...described.problems, ...checkCounts(texts));

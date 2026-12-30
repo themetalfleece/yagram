@@ -22,6 +22,7 @@ import styles from "./MapPage.module.css";
 /** The running system: its flows on one drawing, and whatever else the map tells of it. */
 export function SystemView({
   system,
+  places,
   shown,
   state,
   onOpen,
@@ -61,6 +62,7 @@ export function SystemView({
       >
         <FlowResults
           groups={system.flows}
+          places={places}
           shown={shown}
           query={query}
           onOpen={onOpen}
@@ -132,6 +134,7 @@ export function SystemView({
         parts={system.parts}
         system={system}
         shown={view === "system" ? state.parts.system : undefined}
+        item={state.item}
       />
     </>
   );

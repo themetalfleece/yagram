@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync, symlinkSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { findRoot, git } from "../code/repository.ts";
 import {
@@ -25,10 +25,35 @@ import {
   lostFlows,
   type ToldFlow,
 } from "./flows-to-reread.ts";
+import { earlierFolders } from "./map-moves.ts";
 import { forkPoint, withSnapshot } from "./snapshot.ts";
 
 /** A version of a map, with what is wrong with it there. */
 type ReadVersion = MapVersion & { problems: string[] };
+
+/**
+ * Lets a map that moved find the packages it has of its own, which are installed where it is now. Those
+ * of the root and of each package are there already.
+ */
+function linkOwnPackages({
+  root,
+  folder,
+  earlier,
+}: {
+  root: string;
+  folder: string;
+  /** Its folder in the snapshot. */
+  earlier: string;
+}): void {
+  const link = join(earlier, "node_modules");
+  let holder = folder;
+  while (holder !== root && !existsSync(join(holder, "node_modules"))) {
+    holder = dirname(holder);
+  }
+  if (holder !== root && !existsSync(link)) {
+    symlinkSync(join(holder, "node_modules"), link, "junction");
+  }
+}
 
 /** The version of a commit never changes, and the dev server asks for it at every edit. */
 const versions = new Map<string, ReadVersion | undefined>();
@@ -36,13 +61,16 @@ const versions = new Map<string, ReadVersion | undefined>();
 async function versionAt({
   root,
   folder,
+  before,
   base: { name, revision },
 }: {
   root: string;
   folder: string;
+  /** The folders it was in earlier. */
+  before: string[];
   base: MapChanges["base"];
 }): Promise<ReadVersion | undefined> {
-  const key = `${folder} ${revision}`;
+  const key = [folder, ...before, revision].join("\n");
   if (!versions.has(key)) {
     versions.set(
       key,
@@ -51,10 +79,13 @@ async function versionAt({
         revision,
         folder,
         async use(snapshot) {
-          const earlier = join(snapshot.root, relative(root, folder));
-          if (!hasConfig(earlier)) {
+          const earlier = [folder, ...before]
+            .map((each) => join(snapshot.root, relative(root, each)))
+            .find(hasConfig);
+          if (earlier === undefined) {
             return undefined;
           }
+          linkOwnPackages({ root, folder, earlier });
           try {
             return await loadSnapshotMap({ folder: earlier, snapshot });
           } catch (error) {
@@ -90,7 +121,12 @@ export async function loadChanges({
   const base = { name, revision: forkPoint({ root, base: name }) };
   return compareMaps({
     base,
-    before: await versionAt({ root: realpathSync(root), folder, base }),
+    before: await versionAt({
+      root: realpathSync(root),
+      folder,
+      before: earlierFolders(folder),
+      base,
+    }),
     after: { map, items, claims, textNow },
   });
 }
@@ -105,18 +141,29 @@ function gitOnce({ root, args }: { root: string; args: string[] }): string {
   return said;
 }
 
+/** Folders as git names them from the root. */
+function pathsOf({
+  root,
+  folders,
+}: {
+  root: string;
+  folders: string[];
+}): string[] {
+  return folders.map((folder) => relative(root, folder) || ".");
+}
+
 /**
- * The commits from one to another, the oldest first, or those of them that changed what is in a folder.
+ * The commits from one to another, the oldest first, or those of them that changed what is in some folders.
  * A merge counts as one.
  */
 function commitsBetween({
   root,
-  folder,
+  folders,
   from,
   to,
 }: {
   root: string;
-  folder?: string;
+  folders?: string[];
   from: string;
   to: string;
 }): string[] {
@@ -126,7 +173,7 @@ function commitsBetween({
   }
   const all = listed(`${from}..${to}`).reverse();
   const [oldest] = all;
-  if (folder === undefined || oldest === undefined) {
+  if (folders === undefined || oldest === undefined) {
     return all;
   }
   // Git leaves out a merge that changed the folder when all before it is left out. So it gets to see
@@ -134,7 +181,7 @@ function commitsBetween({
   const [, , left] = listed("--max-count=3", oldest);
   const range = left === undefined ? [to] : [to, `^${left}`];
   const changed = new Set(
-    listed(...range, "--", relative(root, folder) || ".")
+    listed(...range, "--", ...pathsOf({ root, folders }))
   );
   return all.filter((commit) => changed.has(commit));
 }
@@ -225,13 +272,14 @@ async function firstOfCode<Found>({
  */
 async function firstWritten<Found>({
   root,
-  folder,
+  folders,
   from,
   to,
   toldAt,
 }: {
   root: string;
-  folder: string;
+  /** Those the map is and was in. */
+  folders: string[];
   from: string;
   to: string;
   toldAt: ToldAt<Found>;
@@ -247,7 +295,7 @@ async function firstWritten<Found>({
     for (const branch of merged) {
       const written = await firstWritten({
         root,
-        folder,
+        folders,
         from: onto,
         to: branch,
         toldAt,
@@ -265,7 +313,7 @@ async function firstWritten<Found>({
     return written ?? ("found" in told ? told.found : undefined);
   }
 
-  const commits = commitsBetween({ root, folder, from, to });
+  const commits = commitsBetween({ root, folders, from, to });
   const first = await firstOfMap({ commits, toldAt });
   // Those right before it that have the words alone, from the one that wrote them.
   let oldest = first;
@@ -330,7 +378,9 @@ export async function rereadSince({
   const root = realpathSync(findRoot(named));
   const folder = realpathSync(named);
   const after = { map, items, claims, textNow };
-  const before = await versionAt({ root, folder, base });
+  const moved = earlierFolders(folder);
+  const folders = [folder, ...moved];
+  const before = await versionAt({ root, folder, before: moved, base });
   const earlier = before?.claims ?? [];
 
   /** One commit of many can hold a map that did not work, which takes as long to find out. */
@@ -344,7 +394,7 @@ export async function rereadSince({
     }
     try {
       const base = { name: revision, revision };
-      return await versionAt({ root, folder, base });
+      return await versionAt({ root, folder, before: moved, base });
     } catch {
       unreadable.add(revision);
       return "unreadable";
@@ -364,7 +414,7 @@ export async function rereadSince({
   }): Promise<Found | undefined> {
     return firstWritten({
       root,
-      folder,
+      folders,
       from: base.revision,
       to,
       async toldAt(revision) {
@@ -438,8 +488,10 @@ export async function rereadSince({
     return isFirst;
   }
   // Each version since then, as any line of a map can take something off what it says.
-  const path = relative(root, folder) || ".";
-  const args = ["rev-list", `${base.revision}..HEAD`, "--", path];
+  const args = [
+    ...["rev-list", `${base.revision}..HEAD`, "--"],
+    ...pathsOf({ root, folders }),
+  ];
   const versions = git({ folder: root, args }).split("\n").filter(Boolean);
   for (const revision of versions) {
     const between = await loadedAt(revision);

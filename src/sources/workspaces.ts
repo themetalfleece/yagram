@@ -1,7 +1,7 @@
 import { isBuiltin } from "node:module";
 import { dirname, join } from "node:path/posix";
 import { z } from "zod";
-import { isCodeFile, isUnderTests } from "../code/code-files.ts";
+import { canImport, isUnderTests } from "../code/code-files.ts";
 import { withoutComments } from "../code/comments.ts";
 import { aliasesOf } from "./aliases.ts";
 import { configuredFile, importsIn, packageOf } from "./imports.ts";
@@ -106,7 +106,7 @@ function importedIn({
     }
   }
   const modules = own.filter(
-    (file) => isCodeFile(file) && !OF_TOOLS.test(file.slice(path.length))
+    (file) => canImport(file) && !OF_TOOLS.test(file.slice(path.length))
   );
   for (const file of modules) {
     const { aliases } = aliasesIn(dirname(file));
