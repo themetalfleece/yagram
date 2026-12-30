@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- **The check may name something new in a map that passed.** It fails when the code uses an outside service that the running system never names, such as Stripe, Twilio or OpenAI. It knows some thirty, by the package in a manifest of npm, Python, Ruby, PHP, Go, Rust or .NET, or by the address of the API. Draw it, or name it in a box's `technical`. One that is no part of the system goes in the system's new `outside`, with the reason.
+- The search looks through the whole map: boxes, diagrams, tables, packages and components beside flows and cases. It stands on the view of the codebase too.
+- A thing in a table, a catalog or among the workspaces has an address, such as `#part/jobs:clean-up`. Picking one puts it in the browser's address, to be copied.
+- While your agent answers a question, the page shows what it does, such as the file it reads. For that Claude Code and Codex are asked to print their events. A command of your own, or `claude` with an `--output-format`, works as before.
+- `yagram check` fails on a map that is still the one `yagram init` writes. `dev` and `build` still show it.
+- The skill is five files. The main one is a third shorter, and names the others where they are due: starting a map, diagrams, sources and the look. `yagram skill` installs them all.
+- Imports in pages of MDX are read, both paths of `import(isDark ? "./dark" : "./light")`, and those of a file that holds a string of many megabytes.
+- `yagram index` lists the uses it leaves out because several files define what is used. Where those are all in one other folder, the use is drawn.
+- A module of Go that a `replace` puts in the place of another is connected also when it calls itself otherwise. Imports that are indented or follow a semicolon are read, and a file with a string of many megabytes no longer fails the check.
+- Crates of Rust with the older `[project]` or `[build_dependencies]` are read.
+- Imports of names in quotes are read, and the file of a Vue component's `<script src>`.
+- `yagram due` and `yagram diff` follow a map whose folder was moved. Before, `due` no longer listed the sentences to read again.
+- A diagram with far too many arrows to arrange is a problem that says so. Before, it took minutes, or ran out of memory.
+- `yagram build --out` says so when it is given a file.
+- What a flow cites keeps a document's name whole when that has a space, and links to one with a `#` or a `?` in it.
+- The check of a large repository is faster: about twice for the imports of 20,000 files, and the disk is asked about each file once and not for every source.
+
 ## 0.1.0
 
 The first version.

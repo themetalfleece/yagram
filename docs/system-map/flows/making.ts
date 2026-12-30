@@ -22,14 +22,20 @@ export const MAKING: FlowGroup = {
           text: "It reads your documents and your code, to learn which parts the system has and what happens in it.",
           signals: ["study"],
           proof: [
-            { file: "skills/yagram/SKILL.md", from: "## Starting a map" },
+            {
+              file: "skills/yagram/starting.md",
+              from: "1. **Read before you draw**",
+            },
           ],
         },
         {
           text: "It writes the map's files: the drawing, the tour, the flows (what happens, step by step), and a look that matches your own app.",
           signals: ["write"],
           proof: [
-            { file: "skills/yagram/SKILL.md", from: "## Starting a map" },
+            {
+              file: "skills/yagram/starting.md",
+              from: "2. **Draw the running system**",
+            },
           ],
         },
         {
@@ -37,7 +43,10 @@ export const MAKING: FlowGroup = {
           signals: ["load", "words", "facts", "claims"],
           boxes: ["agent"],
           proof: [
-            { file: "skills/yagram/SKILL.md", from: "## Starting a map" },
+            {
+              file: "skills/yagram/starting.md",
+              from: "7. **Write the flows**",
+            },
             {
               file: "src/code/describe-map.ts",
               from: "export function describeMap(",
@@ -48,7 +57,10 @@ export const MAKING: FlowGroup = {
           text: "The check lists what doesn't match, such as a job that doesn't exist. The agent corrects it and checks again, until everything does.",
           signals: ["verdict", "problems", "write"],
           proof: [
-            { file: "skills/yagram/SKILL.md", from: "## Starting a map" },
+            {
+              file: "skills/yagram/starting.md",
+              from: "7. **Write the flows**",
+            },
             { file: "src/code/catalog.ts", from: "function describeItems(" },
           ],
         },
@@ -74,7 +86,10 @@ export const MAKING: FlowGroup = {
               boxes: ["agent", "you"],
               signals: ["write"],
               proof: [
-                { file: "skills/yagram/SKILL.md", from: "## Starting a map" },
+                {
+                  file: "skills/yagram/starting.md",
+                  from: "1. **Read before you draw**",
+                },
               ],
             },
           ],
@@ -150,7 +165,7 @@ export const MAKING: FlowGroup = {
           boxes: ["code"],
           proof: [
             {
-              file: "skills/yagram/SKILL.md",
+              file: "skills/yagram/sources.md",
               from: "For the connections of a language other than",
             },
             {
@@ -160,7 +175,7 @@ export const MAKING: FlowGroup = {
           ],
         },
         {
-          text: "You run `yagram index`, and name the file the indexer wrote.",
+          text: "You run `yagram index`, and name the file the indexer wrote. It lists any use that it cannot place.",
           signals: ["command"],
           proof: [
             {
@@ -286,6 +301,20 @@ export const MAKING: FlowGroup = {
         },
       ],
       cases: [
+        {
+          id: "untouched",
+          when: "You check it while it is still the example",
+          after: 2,
+          steps: [
+            {
+              text: "The check fails and says that the map is still the example, so nobody takes it for a map of your system.",
+              signals: ["result"],
+              proof: [
+                { file: "src/cli/init.ts", from: "export function isStarter(" },
+              ],
+            },
+          ],
+        },
         {
           id: "taken",
           when: "There is a map already",
