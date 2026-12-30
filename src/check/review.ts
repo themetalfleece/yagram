@@ -1,5 +1,6 @@
 /** Whether it is time to read the map's sentences against the code again. */
 import { basename, join, posix, relative, sep } from "node:path";
+import { earlierPaths } from "../changes/map-moves.ts";
 import { git } from "../code/repository.ts";
 import { configIn, type LoadedMap } from "../config/load-map.ts";
 
@@ -179,7 +180,9 @@ export function reviewSince({
   }
   const where = [
     ...["--", "."],
-    ...mapPaths.map((path) => `:(exclude,literal)${path}`),
+    ...[...mapPaths, ...earlierPaths({ root, folder, mapPaths })].map(
+      (path) => `:(exclude,literal)${path}`
+    ),
     // An update of the package writes them, and they say nothing of the code.
     ...skills.map(
       (skillFolder) =>
