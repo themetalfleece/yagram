@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - **The check may name something new in a map that passed.** It fails when the code uses an outside service that the running system never names, such as Stripe, OpenAI, Turnstile or Sentry. It knows some thirty, by the package in a manifest of npm, Python, Ruby, PHP, Go, Rust or .NET, or by the address of the API. Draw it, or name it in a box's `technical`. One that is no part of the system goes in the system's new `outside`, with the reason.
 - The search looks through the whole map: boxes, diagrams, tables, packages and components beside flows and cases. It stands on the view of the codebase too.

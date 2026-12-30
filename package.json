@@ -1,6 +1,6 @@
 {
   "name": "yagram",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Understand what your agent built. Your coding agent draws your system, teaches it step by step and answers questions about it, and a check keeps it true.",
   "keywords": [
     "agent-skill",
