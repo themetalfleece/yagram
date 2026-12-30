@@ -14,6 +14,7 @@ import { type Plugin, runnerImport } from "vite";
 import { z } from "zod";
 import type { MapVersion } from "../changes/compare-maps.ts";
 import type { Snapshot } from "../changes/snapshot.ts";
+import { checkOutsideServices, servicesIn } from "../check/outside-services.ts";
 import type { Claim, TextNow } from "../code/claims.ts";
 import {
   describeMap,
@@ -21,7 +22,13 @@ import {
   parsedFilesOf,
 } from "../code/describe-map.ts";
 import { loadGrammars } from "../code/lists/grammars.ts";
-import { findRoot, openRepository, repositoryOf } from "../code/repository.ts";
+import {
+  apiAddressesIn,
+  findRoot,
+  openRepository,
+  repositoryOf,
+  withoutFolders,
+} from "../code/repository.ts";
 import { configSchema } from "./config-schema.ts";
 import { withFreshPackages } from "./fresh-packages.ts";
 import type { MapConfig } from "./map.types.ts";
@@ -261,7 +268,21 @@ export async function loadMap(
   await loadGrammars(parsedFilesOf(config));
   function describe() {
     try {
-      return describeMap({ config, repository });
+      const described = describeMap({ config, repository });
+      const outside =
+        config.system === undefined
+          ? []
+          : checkOutsideServices({
+              system: config.system,
+              services: servicesIn({
+                repository: withoutFolders(repository),
+                addresses: apiAddressesIn(root),
+              }),
+            });
+      return {
+        ...described,
+        problems: [...described.problems, ...outside],
+      };
     } finally {
       for (const read of repository.readFiles) {
         sources.add(join(root, read));

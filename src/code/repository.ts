@@ -38,6 +38,7 @@ export function git({
   args,
   environment,
   input,
+  isEmptyFine = false,
 }: {
   folder: string;
   args: string[];
@@ -45,6 +46,8 @@ export function git({
   environment?: Record<string, string> | undefined;
   /** What git reads, where it takes more names than a command can have. */
   input?: string | undefined;
+  /** Whether it ends with 1 where it only found nothing, as a search does. */
+  isEmptyFine?: boolean | undefined;
 }): string {
   const { status, stdout, stderr, error } = spawnSync("git", args, {
     cwd: folder,
@@ -59,7 +62,9 @@ export function git({
   if (error !== undefined && "code" in error && error.code === "ENOENT") {
     throw new NoGitError();
   }
-  if (error !== undefined || status !== 0) {
+  // It may say on the side which file it could not open.
+  const isEmpty = isEmptyFine && status === 1;
+  if (error !== undefined || !(status === 0 || isEmpty)) {
     throw new Error(
       `git ${args[0]} failed in ${folder}: ${error?.message ?? stderr}`
     );
@@ -119,6 +124,27 @@ export function openRepository(root: string): OpenRepository {
     args: ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
   });
   return repositoryOf({ root, files: listed.split("\0") });
+}
+
+/** The lines at `root` that hold the address of an API, found by git, which reads faster than we do. */
+export function apiAddressesIn(root: string): { file: string; text: string }[] {
+  const found = git({
+    folder: root,
+    args: [
+      "grep",
+      ...["--untracked", "-z", "-I", "-o", "-E"],
+      // Settings of the reader's own would put more in a line, or refuse the search.
+      ...["--no-recurse-submodules", "--no-line-number", "--no-column"],
+      ...["--no-color", "--no-full-name"],
+      "https?://([A-Za-z0-9.-]*(api|hooks)[A-Za-z0-9-]*\\.[A-Za-z0-9.-]+|slack\\.com/api)",
+      ...["--", ".", ":(exclude,icase)*.md", ":(exclude,icase)*.mdx"],
+    ],
+    isEmptyFine: true,
+  });
+  return found.split("\n").flatMap((line) => {
+    const [file, text] = line.split("\0");
+    return file === undefined || text === undefined ? [] : [{ file, text }];
+  });
 }
 
 /** The submodules at `root`. Git names each as if it were a file, and none of what is in it. */
