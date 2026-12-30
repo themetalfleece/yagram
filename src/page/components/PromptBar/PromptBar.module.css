@@ -54,6 +54,15 @@
   font: var(--map-type-small);
 }
 
+/* One line, whatever it says, so that the page under it stays where it is. */
+.doing {
+  overflow: hidden;
+  color: var(--map-muted);
+  font: var(--map-type-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* For a screen reader. */
 .unseen {
   position: absolute;

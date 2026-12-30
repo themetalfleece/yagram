@@ -20,6 +20,8 @@ import type { PromptBarProps } from "./PromptBar.types.ts";
 /** What the server says while it answers, a line each. */
 type LiveEvent = {
   progress?: string;
+  /** What the agent does at the moment. There can be many in a second. */
+  activity?: string;
   error?: string;
   answer?: PageAnswer;
   /** The map has changed since it was asked, so the page is to be loaded again. */
@@ -84,12 +86,14 @@ async function answerTo({
   request,
   signal,
   onProgress,
+  onActivity,
   onStale,
 }: {
   live: Live;
   request: Record<string, unknown>;
   signal: AbortSignal;
   onProgress: (text: string) => void;
+  onActivity: (text: string | undefined) => void;
   /** The map changed while the page waited, whether or not an answer came of it. */
   onStale: () => void;
 }): Promise<PageAnswer> {
@@ -105,7 +109,11 @@ async function answerTo({
     if (event.error !== undefined) {
       throw new Error(event.error);
     }
-    onProgress(event.progress ?? "");
+    if (event.progress !== undefined) {
+      onProgress(event.progress);
+    }
+    // What it did before is over once it is further.
+    onActivity(event.activity);
   }
   throw new Error("The server stopped before there was an answer.");
 }
@@ -117,6 +125,7 @@ export function useQuestion({ live, address }: PromptBarProps) {
   const [question, setQuestion] = useState(kept.question);
   const [isLarge, setIsLarge] = useState(kept.isLarge === true);
   const [progress, setProgress] = useState<string>();
+  const [activity, setActivity] = useState<string>();
   const [problem, setProblem] = useState(kept.problem);
   /** The answer, when the reader has gone elsewhere or writes something else meanwhile. */
   const [ready, setReady] = useState(kept.ready);
@@ -223,6 +232,7 @@ export function useQuestion({ live, address }: PromptBarProps) {
     setProblem(undefined);
     setReady(undefined);
     setProgress(`Asking ${live.agent}, with your own account`);
+    setActivity(undefined);
     const [newest] = answers
       .filter((answer) => answer.address === here)
       .toSorted((first, second) => Number(second.id) - Number(first.id));
@@ -242,6 +252,7 @@ export function useQuestion({ live, address }: PromptBarProps) {
         },
         signal: stop.signal,
         onProgress: setProgress,
+        onActivity: setActivity,
         onStale: handleStale,
       });
       // Before the answer is there, since a changed one may leave the page it was on.
@@ -382,6 +393,7 @@ export function useQuestion({ live, address }: PromptBarProps) {
   return {
     question,
     progress,
+    activity,
     problem,
     // One that has been closed is nowhere to go to.
     ready: ready && readyAnswer && { ...ready, question: readyAnswer.question },

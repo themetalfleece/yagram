@@ -17,6 +17,7 @@ export function PromptBar({ live, address }: PromptBarProps) {
   const {
     question,
     progress,
+    activity,
     problem,
     ready,
     followed,
@@ -127,6 +128,12 @@ export function PromptBar({ live, address }: PromptBarProps) {
           </Button>
         )}
       </div>
+      {isAsking && (
+        // Told to a screen reader below, but for what changes too often to be read out.
+        <p className={styles.doing} id="activity" aria-hidden="true">
+          {activity ?? progress}
+        </p>
+      )}
       {isLarge && (
         <p className={styles.keys}>
           Enter starts a new line. Ctrl or ⌘ with Enter asks.

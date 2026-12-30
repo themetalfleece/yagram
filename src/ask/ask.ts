@@ -284,6 +284,7 @@ export async function ask({
   compareWith,
   signal,
   onProgress = () => undefined,
+  onActivity = () => undefined,
 }: {
   /** The map's. */
   folder: string;
@@ -299,6 +300,8 @@ export async function ask({
   compareWith?: string | undefined;
   signal?: AbortSignal | undefined;
   onProgress?: ((text: string) => void) | undefined;
+  /** Hears each thing the agent does meanwhile. */
+  onActivity?: ((text: string) => void) | undefined;
 }): Promise<PageAnswer> {
   const loaded = await loadMap(folder);
   const changes = await changesSince({ loaded, compareWith });
@@ -316,6 +319,7 @@ export async function ask({
       agent,
       folder: loaded.root,
       signal,
+      onActivity: (text) => onActivity(`${agent.name} is ${text}`),
       prompt:
         rejected !== undefined && earlier !== undefined
           ? correctionPrompt({

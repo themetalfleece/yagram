@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { describeMap } from "../code/describe-map.ts";
 import { EXAMPLE_CONFIG, exampleRepository } from "../testing/example.ts";
 import { type Agent, findAgent, runAgent } from "./agent.ts";
+import { readEvent } from "./agent-events.ts";
 import { ask, readCorrection, readReply } from "./ask.ts";
 import { askPrompt } from "./prompt.ts";
 
@@ -597,6 +598,126 @@ await runAgent({ agent: { name: "one", command: process.execPath, args: ["-e", $
   });
 });
 
+describe("the events of a known agent", () => {
+  function runWith({
+    lines,
+    code = 0,
+    onActivity,
+  }: {
+    lines: unknown[];
+    code?: number;
+    onActivity?: (text: string) => void;
+  }) {
+    const text = lines
+      .map((line) => (typeof line === "string" ? line : JSON.stringify(line)))
+      .join("\n");
+    const script = `process.stdout.write(${JSON.stringify(text)}); process.exitCode = ${code};`;
+    return runAgent({
+      agent: {
+        name: "claude",
+        command: process.execPath,
+        args: ["-e", script],
+        events: "claude",
+      },
+      prompt: "",
+      folder: root,
+      onActivity,
+    });
+  }
+
+  it("tells what it does, and takes its last words for the reply", async () => {
+    const onActivity = vi.fn();
+    const reply = await runWith({
+      lines: [
+        { type: "system", subtype: "init" },
+        {
+          type: "assistant",
+          message: {
+            content: [
+              { type: "text", text: "I will look." },
+              {
+                type: "tool_use",
+                name: "Read",
+                input: { file_path: join(root, "src/a.ts") },
+              },
+            ],
+          },
+        },
+        {
+          type: "assistant",
+          message: {
+            content: [
+              { type: "tool_use", name: "Grep", input: { pattern: "a\nb" } },
+            ],
+          },
+        },
+        { type: "result", is_error: false, result: "The reply" },
+      ],
+      onActivity,
+    });
+    expect(reply).toBe("The reply");
+    expect(onActivity.mock.calls).toEqual([
+      ["reading src/a.ts"],
+      ["looking for the text a b"],
+    ]);
+  });
+
+  it("takes plain words from one that prints no events after all", async () => {
+    await expect(runWith({ lines: ["The reply", '{ "a": 1 }'] })).resolves.toBe(
+      'The reply\n{ "a": 1 }\n'
+    );
+  });
+
+  it("says why it failed in its own words, whatever it ended with", async () => {
+    const lines = [{ type: "result", is_error: true, result: "Log in first" }];
+    for (const code of [0, 1]) {
+      await expect(runWith({ lines, code })).rejects.toThrow("Log in first");
+    }
+  });
+
+  it("reads on after an event as long as a picture", async () => {
+    const script = `const line = (value) => process.stdout.write(JSON.stringify(value) + "\\n");
+      line({ type: "user", message: "a".repeat(8_000_000) });
+      line({ type: "result", result: "The reply" });`;
+    const agent: Agent = {
+      name: "claude",
+      command: process.execPath,
+      args: ["-e", script],
+      events: "claude",
+    };
+    await expect(runAgent({ agent, prompt: "", folder: root })).resolves.toBe(
+      "The reply"
+    );
+  });
+
+  it("reads those of Codex", () => {
+    const read = (value: unknown) =>
+      readEvent({
+        kind: "codex",
+        line: JSON.stringify(value),
+        folder: root,
+      });
+    expect(
+      read({
+        type: "item.started",
+        item: {
+          type: "command_execution",
+          command: "/bin/bash -lc 'cat a.ts'",
+        },
+      })
+    ).toEqual({ activity: "running cat a.ts" });
+    expect(
+      read({
+        type: "item.completed",
+        item: { type: "agent_message", text: "The reply" },
+      })
+    ).toEqual({ reply: "The reply" });
+    expect(
+      read({ type: "turn.failed", error: { message: "No room left" } })
+    ).toEqual({ failure: "No room left" });
+  });
+});
+
 describe("findAgent", () => {
   it("takes a known name for its read-only command, and anything else as a command", () => {
     // All of it: `--tools` is what the agent has, and the last two take the tools of other servers.
@@ -607,7 +728,15 @@ describe("findAgent", () => {
       "--strict-mcp-config",
       ...["--disallowedTools", "mcp__*"],
       "--no-session-persistence",
+      ...["--output-format", "stream-json", "--verbose"],
     ]);
+    // Whoever wants another form of output gets that one, and no events.
+    const plain = findAgent("claude --output-format text");
+    expect(plain?.args.slice(-3)).toEqual([
+      "--no-session-persistence",
+      ...["--output-format", "text"],
+    ]);
+    expect(plain?.events).toBeUndefined();
     expect(findAgent("/opt/my-agent --quiet")).toEqual({
       name: "my-agent",
       command: "/opt/my-agent",
@@ -638,6 +767,7 @@ describe("findAgent", () => {
         "--strict-mcp-config",
         ...["--disallowedTools", "mcp__*"],
         "--no-session-persistence",
+        ...["--output-format", "stream-json", "--verbose"],
         ...other,
       ]);
     }
@@ -653,11 +783,12 @@ describe("findAgent", () => {
     expect(findAgent('"/a folder/codex" exec --model x -')).toEqual({
       name: "codex",
       command: "/a folder/codex",
-      args: ["exec", ...reading, "--model", "x", "-"],
+      args: ["exec", ...reading, "--json", "--model", "x", "-"],
+      events: "codex",
     });
     // Codex refuses an option that is given twice.
     expect(findAgent("codex --ignore-rules --ephemeral")?.args).toEqual([
-      ...["exec", "--sandbox", "read-only"],
+      ...["exec", "--sandbox", "read-only", "--json"],
       ...["--ignore-rules", "--ephemeral", "-"],
     ]);
     expect(
@@ -665,6 +796,7 @@ describe("findAgent", () => {
     ).toEqual([
       "exec",
       "--ephemeral",
+      "--json",
       "-p",
       "a b",
       "-c",
@@ -677,13 +809,14 @@ describe("findAgent", () => {
     expect(findAgent("codex --dangerously-bypass-hook-trust")?.args).toEqual([
       "exec",
       ...reading,
+      "--json",
       "--dangerously-bypass-hook-trust",
       "-",
     ]);
     expect(
       findAgent("codex --dangerously-bypass-approvals-and-sandbox")?.args
     ).toEqual([
-      ...["exec", "--ephemeral"],
+      ...["exec", "--ephemeral", "--json"],
       ...["--dangerously-bypass-approvals-and-sandbox", "-"],
     ]);
   });

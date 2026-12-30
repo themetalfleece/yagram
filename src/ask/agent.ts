@@ -2,9 +2,22 @@
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
 import { basename, delimiter, join, resolve } from "node:path";
+import { type EventKind, readEvent } from "./agent-events.ts";
 
 /** A command and its arguments. It gets the prompt on its standard input. */
-export type Agent = { name: string; command: string; args: string[] };
+export type Agent = {
+  name: string;
+  command: string;
+  args: string[];
+  /** Whose events it prints while it works, when it is one that is known to. */
+  events?: EventKind | undefined;
+};
+
+/** What has each known agent print them. */
+const PRINTS_EVENTS = {
+  claude: ["--output-format", "stream-json", "--verbose"],
+  codex: ["--json"],
+} as const;
 
 const IS_WINDOWS = process.platform === "win32";
 
@@ -29,17 +42,22 @@ const KNOWN_AGENTS: Agent[] = [
       "--disallowedTools",
       "mcp__*",
       "--no-session-persistence",
+      ...PRINTS_EVENTS.claude,
     ],
+    events: "claude",
   },
   {
     name: "codex",
     command: "codex",
-    args: ["exec", ...ONLY_READS, KEEPS_NOTHING, "-"],
+    args: ["exec", ...ONLY_READS, KEEPS_NOTHING, ...PRINTS_EVENTS.codex, "-"],
+    events: "codex",
   },
 ];
 
 /** The longest a reply can be. Past it an agent is not answering any more. */
 const MOST_LETTERS = 5_000_000;
+/** The same for one event, which can hold all that the agent has read of a file. */
+const MOST_LETTERS_OF_EVENT = 100_000_000;
 /** What an agent may take for one reply. */
 const TIMEOUT_MILLISECONDS = 15 * 60_000;
 
@@ -95,18 +113,31 @@ export function findAgent(
   if (name === "claude") {
     const hasTools = own.some((word) => /^--tools(?:=|$)/.test(word));
     const tools = known.args.indexOf("--tools");
-    const kept = known.args.filter(
-      (_, index) => !hasTools || index < tools || index > tools + 1
-    );
-    return { name, command, args: [...kept, ...own] };
+    // A reader who names a form for its output gets that one, which is then the reply.
+    const hasForm = own.some((word) => /^--output-format(?:=|$)/.test(word));
+    const kept = known.args
+      .slice(0, hasForm ? -PRINTS_EVENTS.claude.length : undefined)
+      .filter((_, index) => !hasTools || index < tools || index > tools + 1);
+    return {
+      name,
+      command,
+      args: [...kept, ...own],
+      events: hasForm ? undefined : known.events,
+    };
   }
   const sandbox = own.some((word) => SANDBOX.test(word))
     ? []
     : ONLY_READS.filter((word) => !own.includes(word));
   // It refuses an option that is given twice.
   const session = own.includes(KEEPS_NOTHING) ? [] : [KEEPS_NOTHING];
+  const events = own.includes("--json") ? [] : PRINTS_EVENTS.codex;
   // Codex reads its prompt where the `-` is, which ends its arguments.
-  return { name, command, args: ["exec", ...sandbox, ...session, ...own, "-"] };
+  return {
+    name,
+    command,
+    args: ["exec", ...sandbox, ...session, ...events, ...own, "-"],
+    events: known.events,
+  };
 }
 
 /** What an agent that is told to end gets before it is made to. */
@@ -151,17 +182,20 @@ function asWord(word: string): string {
   return IS_WINDOWS && /\s/.test(word) ? `"${word}"` : word;
 }
 
-/** Gives an agent a prompt in a folder, and returns what it prints. */
+/** Gives an agent a prompt in a folder, and returns its reply. Says what it does meanwhile. */
 export function runAgent({
-  agent: { name, command, args },
+  agent: { name, command, args, events },
   prompt,
   folder,
   signal,
+  onActivity = () => undefined,
 }: {
   agent: Agent;
   prompt: string;
   folder: string;
   signal?: AbortSignal | undefined;
+  /** Hears what the agent does, as in `reading src/jobs.ts`. */
+  onActivity?: ((text: string) => void) | undefined;
 }): Promise<string> {
   const timeout = AbortSignal.timeout(TIMEOUT_MILLISECONDS);
   const stop =
@@ -183,7 +217,12 @@ export function runAgent({
       // Windows starts a `.cmd` only through a shell. The prompt is not among the arguments.
       shell: IS_WINDOWS,
     });
+    /** The words of an agent that prints no events, or what stands between them. */
     let printed = "";
+    let reply: string | undefined;
+    let failure = "";
+    /** The start of a line whose end is still to come. */
+    let unfinished = "";
     let complaint = "";
     let isSettled = false;
 
@@ -238,12 +277,15 @@ export function runAgent({
       stop.removeEventListener("abort", handleStop);
       kill();
       forget();
-      if (code === 0) {
-        resolve(printed);
+      if (unfinished !== "") {
+        hear("\n");
+      }
+      if (code === 0 && failure === "") {
+        resolve(reply ?? printed);
       } else {
         // Either can hold the reason, such as a login that is needed, and the other only a warning.
         const said =
-          [complaint, printed]
+          [complaint, failure, printed]
             // Codex prints what it was asked, too.
             .map((text) => text.replaceAll(prompt.trim(), "").trim())
             .map((text) => text.slice(-1000))
@@ -254,14 +296,46 @@ export function runAgent({
       }
     }
 
+    /** Takes in what was printed. Of an agent's events only what they say is kept. */
+    function hear(text: string) {
+      if (events === undefined) {
+        printed += text;
+        return;
+      }
+      // A picture the agent looked at is one line of millions of letters, in many pieces.
+      const end = text.lastIndexOf("\n");
+      if (end === -1) {
+        unfinished += text;
+        return;
+      }
+      const lines = (unfinished + text.slice(0, end)).split("\n");
+      unfinished = text.slice(end + 1);
+      for (const line of lines.filter((each) => each.trim() !== "")) {
+        const event = readEvent({ kind: events, line, folder });
+        if (event === undefined) {
+          printed += `${line}\n`;
+          continue;
+        }
+        reply = event.reply ?? reply;
+        // One that goes on after it was cut off replies all the same.
+        failure = event.reply === undefined ? (event.failure ?? failure) : "";
+        if (event.activity !== undefined) {
+          onActivity(event.activity);
+        }
+      }
+    }
+
     if (running.size === 0) {
       startWatching();
     }
     running.add(kill);
     stop.addEventListener("abort", handleStop, { once: true });
     child.stdout.setEncoding("utf8").on("data", (text: string) => {
-      printed += text;
-      if (printed.length > MOST_LETTERS && !isSettled && !stop.aborted) {
+      hear(text);
+      const isTooLong =
+        printed.length + (reply?.length ?? 0) > MOST_LETTERS ||
+        unfinished.length > MOST_LETTERS_OF_EVENT;
+      if (isTooLong && !isSettled && !stop.aborted) {
         isSettled = true;
         stop.removeEventListener("abort", handleStop);
         kill();
