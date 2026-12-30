@@ -26,6 +26,7 @@ export function DrawnNode({
   isOut = false,
   change,
   isChangeAtEnd = false,
+  isSought = false,
   onPick,
 }: DrawnNodeProps) {
   const { shape = "box", kind } = drawn;
@@ -55,6 +56,7 @@ export function DrawnNode({
         isPicked && styles.picked
       )}
       data-id={id}
+      data-sought={isSought ? "" : undefined}
       data-busy={isBusy ? "" : undefined}
       data-change={change}
       data-out={isOut ? "" : undefined}

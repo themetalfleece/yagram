@@ -13,10 +13,14 @@ import type { WorkspacesDrawingProps } from "./WorkspacesDrawing.types.ts";
 import styles from "./WorkspacesDrawing.module.css";
 
 /** The workspaces, and what the picked one depends on and what depends on it. */
-export function WorkspacesDrawing({ part, isShown }: WorkspacesDrawingProps) {
+export function WorkspacesDrawing({
+  part,
+  isShown,
+  item,
+}: WorkspacesDrawingProps) {
   const { workspaces, first, label, size, zones, captions } = part;
   const { Surface } = useComponents();
-  const { frameRef, picked, setPicked } = usePicked({ first, isShown });
+  const { frameRef, picked, pick } = usePicked({ part, first, item, isShown });
   const workspace = workspaces.find(({ path }) => path === picked);
   if (workspace === undefined) {
     return null;
@@ -61,8 +65,9 @@ export function WorkspacesDrawing({ part, isShown }: WorkspacesDrawingProps) {
               id={drawn.path}
               drawn={drawn}
               isPicked={drawn.path === picked}
+              isSought={drawn.path === item?.name}
               isBusy={below.has(drawn.path) || above.has(drawn.path)}
-              onPick={setPicked}
+              onPick={pick}
             />
           ))}
         </Drawing>

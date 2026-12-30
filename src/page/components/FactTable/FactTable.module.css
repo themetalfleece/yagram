@@ -12,6 +12,17 @@
   overflow-wrap: break-word;
 }
 
+/* What a link or the search led to. An edge, since colors can be the system's. */
+.table tr[data-sought] {
+  outline: none;
+  background: var(--map-raised);
+  box-shadow: inset 3px 0 var(--map-accent);
+
+  & > :first-child {
+    padding-inline-start: var(--map-space-3);
+  }
+}
+
 .table tbody th {
   font-weight: inherit;
 }
@@ -49,6 +60,14 @@
     display: grid;
     padding-block: var(--map-space-3);
     border-block-end: var(--map-border-width) solid var(--map-border);
+
+    &[data-sought] {
+      padding-inline-start: var(--map-space-3);
+
+      & > :first-child {
+        padding-inline-start: 0;
+      }
+    }
   }
 
   .table .cell {

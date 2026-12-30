@@ -5,7 +5,7 @@ import type { FactTableProps } from "./FactTable.types.ts";
 import styles from "./FactTable.module.css";
 
 /** Facts in rows, each named by its first cell. On a phone a row's cells stack, each under its column's name. */
-export function FactTable({ columns, rows }: FactTableProps) {
+export function FactTable({ columns, rows, item }: FactTableProps) {
   return (
     <table className={styles.table}>
       <thead>
@@ -19,7 +19,14 @@ export function FactTable({ columns, rows }: FactTableProps) {
       </thead>
       <tbody>
         {rows.map(({ id, name, facts }) => (
-          <tr key={id ?? name}>
+          <tr
+            key={id ?? name}
+            // The page goes to it, and a keyboard goes on from there.
+            {...(item?.name === (id ?? name) && {
+              "data-sought": "",
+              tabIndex: -1,
+            })}
+          >
             <th className={styles.cell} scope="row">
               <code>
                 {lineKeys(name.split(/(?<=[_.])/)).map(({ key, item }) => (

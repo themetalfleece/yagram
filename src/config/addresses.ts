@@ -19,6 +19,17 @@ export function partAddress(part: PagePart): string {
   return `#part/${words.join("-")}`;
 }
 
+/** The address of one thing in a part, such as a row of its table. The part opens at it. */
+export function itemAddress({
+  part,
+  name,
+}: {
+  part: PagePart;
+  name: string;
+}): string {
+  return `${partAddress(part)}:${encodeURIComponent(name)}`;
+}
+
 export function flowAddress(id: string): string {
   return `#flow/${id}`;
 }

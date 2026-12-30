@@ -4,7 +4,7 @@ import { useFlowPick, useFlowSearch } from "./FlowFinder.hooks.ts";
 import type { FlowFinderProps } from "./FlowFinder.types.ts";
 import styles from "./FlowFinder.module.css";
 
-/** Picks a flow from a menu of them all, by kind, or searches for one. */
+/** Picks a flow from a menu of them all, by kind, or searches for it and for anything else on the map. */
 export function FlowFinder({
   groups,
   hint,
@@ -33,7 +33,7 @@ export function FlowFinder({
         <TextInput
           id="flow-search"
           type="search"
-          label="Search every flow and case"
+          label="Search the whole map"
           placeholder={hint}
           autoComplete="off"
           value={query}

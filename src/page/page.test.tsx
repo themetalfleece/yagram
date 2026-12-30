@@ -296,6 +296,104 @@ describe("the running system", () => {
     expect(find("#flow-count").textContent).toBe("");
   });
 
+  function linksIn(selector: string): [string, string | null][] {
+    return [...document.querySelectorAll(`${selector} a`)].map((link) => [
+      link.textContent,
+      link.getAttribute("href"),
+    ]);
+  }
+
+  it("finds what is no flow, and leads to it", async () => {
+    searchFor("database");
+    expect(linksIn("#found-flows")[0]).toEqual([
+      "Store Running system",
+      "#tour:2",
+    ]);
+
+    searchFor("price");
+    expect(linksIn("#found-flows")).toContainEqual([
+      "Price Parts",
+      "#part/parts:Price",
+    ]);
+    await follow('#found-flows [href="#part/parts:Price"]');
+    const picked = find("#catalog-parts [aria-pressed=true]");
+    expect(picked.getAttribute("value")).toBe("Price");
+    expect(document.activeElement).toBe(picked);
+    // The words are still there, on the view it led to.
+    expect(find("#codebase-search").getAttribute("value")).toBe("price");
+  });
+
+  it("finds flows from the codebase too, and a row of a table with any name", async () => {
+    goTo("#codebase");
+    const field = find("#codebase-search");
+    expect(field.closest("[data-closed]")).toBeNull();
+    goTo("#");
+    searchFor("orders/[id]");
+    await follow("#found-flows a");
+    expect(location.hash).toBe("#part/addresses:%2Forders%2F%5Bid%5D");
+    expect(document.activeElement?.textContent).toContain("/orders/[id]");
+    expect(document.activeElement?.tagName).toBe("TR");
+
+    goTo("#");
+    searchFor("sold out");
+    goTo("#codebase");
+    expect(linksIn("#found-in-codebase")).toContainEqual([
+      "It is sold out Someone orders",
+      "#flow/order/sold-out",
+    ]);
+  });
+
+  it("lists each box once, also those that one step of the tour adds", () => {
+    for (const query of ["a shop", "sho", "browser"]) {
+      searchFor(query);
+      const names = linksIn("#found-flows").map(([name]) => name);
+      expect(names).toEqual([...new Set(names)]);
+    }
+  });
+
+  it("goes to what a link names each time, and back to where the reader was", async () => {
+    const scrolled = vi.fn();
+    vi.stubGlobal("scrollTo", scrolled);
+    const into = vi.spyOn(Element.prototype, "scrollIntoView");
+    goTo("#");
+    searchFor("price");
+    goTo("#codebase");
+    const link = '#found-in-codebase [href="#part/parts:Price"]';
+    await follow(link);
+    expect(into).toHaveBeenCalledTimes(1);
+    // The address is there already, and the reader has scrolled away since.
+    await follow(link);
+    expect(into).toHaveBeenCalledTimes(2);
+
+    vi.stubGlobal("scrollY", 700);
+    searchFor("basket");
+    await follow('#found-in-codebase [href="#part/parts:Basket"]');
+    expect(into).toHaveBeenCalledTimes(3);
+    scrolled.mockClear();
+    goTo("#part/parts:Price");
+    expect(scrolled).toHaveBeenCalledWith({ top: 700 });
+    expect(into).toHaveBeenCalledTimes(3);
+  });
+
+  it("goes to a workspace that a link names", () => {
+    goTo("#codebase");
+    goTo("#part/workspaces:packages%2Fwork");
+    expect(document.activeElement?.getAttribute("data-id")).toBe(
+      "packages/work"
+    );
+  });
+
+  it("gives the page the address of what is picked, and keeps to a link's", () => {
+    goTo("#part/parts:Price");
+    press('#catalog-parts [value="Basket"]');
+    expect(location.hash).toBe("#part/parts:Basket");
+    goTo("#part/parts:Price");
+    expect(idsOf("#catalog-parts [aria-pressed=true]")).toEqual(["Price"]);
+    // One that is no more leaves the part as it is.
+    goTo("#part/parts:Gone");
+    expect(idsOf("#catalog-parts [aria-pressed=true]")).toEqual(["Price"]);
+  });
+
   it("cites the documents a flow and its case tell", () => {
     goTo("#flow/order/sold-out");
     const cited = find('[data-citation="specs"]');
@@ -1181,6 +1279,8 @@ describe("asking", () => {
           translate();
         }
       }
+      // Or it opens at the entry that was picked last.
+      goTo("#");
       load({ live: { ...LIVE, token: String(isTranslated) } });
       for (const address of ["#flow/order", "#tour", "#codebase"]) {
         goTo(address);
@@ -1450,6 +1550,38 @@ describe("asking", () => {
     expect(find("#progress").parentElement?.textContent).not.toContain(text);
     focus("#progress");
     expect(find("#progress").parentElement?.textContent).toContain(text);
+  });
+
+  it("shows what the agent does under the question, and reads out only how far it is", async () => {
+    serve();
+    let send: ((event: unknown) => void) | undefined;
+    const body = new ReadableStream({
+      start(controller) {
+        const encoder = new TextEncoder();
+        send = (event) =>
+          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+      },
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(body)))
+    );
+    type("Why?");
+    press("#ask");
+    async function hear(event: unknown) {
+      await act(async () => {
+        send?.(event);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+    }
+    await hear({ progress: "someone reads the code" });
+    expect(find("#activity").textContent).toBe("someone reads the code");
+    await hear({ activity: "someone is reading src/a.ts" });
+    expect(find("#activity").textContent).toBe("someone is reading src/a.ts");
+    expect(find("[role=status]").textContent).toContain("reads the code");
+    expect(find("[role=status]").textContent).not.toContain("src/a.ts");
+    await hear({ progress: "someone corrects the answer" });
+    expect(find("#activity").textContent).toBe("someone corrects the answer");
   });
 
   it("introduces the map over its flows and its tour, and over no answer", async () => {

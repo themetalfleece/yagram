@@ -10,7 +10,14 @@ import { Part } from "./Part.component.tsx";
  * The parts of a view, of which the screen shows one and paper all. An answer stands over the part
  * it is added to, or alone when it is a page of its own.
  */
-export function Parts({ parts, system, shown }: PartsProps) {
+export function Parts({
+  parts,
+  system,
+  shown,
+  item,
+  aside,
+  results,
+}: PartsProps) {
   const { answers } = useAnswers();
   // The tour has its answers beside its steps.
   const added = answers.filter(
@@ -27,13 +34,19 @@ export function Parts({ parts, system, shown }: PartsProps) {
           key={part.title}
           isHidden={partAddress(part) !== shown}
           title={part.title}
+          aside={partAddress(part) === shown && aside}
         >
+          {partAddress(part) === shown && results}
           {part.text !== undefined && (
             <p>
               <FormattedText>{part.text}</FormattedText>
             </p>
           )}
-          <Part part={part} isShown={partAddress(part) === shown} />
+          <Part
+            part={part}
+            isShown={partAddress(part) === shown}
+            item={partAddress(part) === shown ? item : undefined}
+          />
         </Band>
       ))}
     </>

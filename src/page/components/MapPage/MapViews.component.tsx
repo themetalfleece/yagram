@@ -1,18 +1,23 @@
+import { useMemo } from "react";
 import { clsx } from "clsx";
 import { answerAddress, partAddress, TOUR_ADDRESS } from "#config/addresses.ts";
 import type { PagePart } from "#config/page-map.types.ts";
 import { useComponents } from "#page/components.hooks.ts";
 import type { AskedMap } from "#page/model/asked-map.ts";
 import { hashOfStep } from "#page/model/flow-finder.ts";
+import { placesIn } from "#page/model/map-search.ts";
 import {
   CHANGES_HASH,
   CODEBASE_HASH,
   type MapState,
   tourStepAddress,
+  VIEW_NAMES,
   type View,
   viewsOf,
 } from "#page/model/map-state.ts";
 import { ChangesView } from "../ChangesView/ChangesView.component.tsx";
+import { CodebaseFinder } from "../FlowFinder/CodebaseFinder.component.tsx";
+import { CodebaseResults } from "../FlowFinder/CodebaseResults.component.tsx";
 import { plainText } from "../FormattedText/FormattedText.data.ts";
 import { Logo } from "./Logo.component.tsx";
 import { MapHeader } from "./MapHeader.component.tsx";
@@ -22,12 +27,6 @@ import { Parts } from "./Parts.component.tsx";
 import { PartTabs } from "./PartTabs.component.tsx";
 import { SystemView } from "./SystemView.component.tsx";
 import styles from "./MapPage.module.css";
-
-const VIEW_NAMES: Record<View, string> = {
-  system: "Running system",
-  codebase: "Codebase",
-  changes: "Changes",
-};
 
 /** The address of a view, with the flow or the part it shows. */
 function addressOf({ view, state }: { view: View; state: MapState }): string {
@@ -110,6 +109,10 @@ export function MapViews({ map }: MapViewsProps) {
   const { state, open, goToStep, goToTourStep, search } = useMapState(map);
   const { system, codebase, changes } = map;
   const { shown } = state;
+  const places = useMemo(
+    () => placesIn({ system, codebase }),
+    [system, codebase]
+  );
   const views = viewsOf(map);
   const [firstView = "system"] = views;
   const view = views.includes(state.view) ? state.view : firstView;
@@ -158,6 +161,7 @@ export function MapViews({ map }: MapViewsProps) {
         >
           <SystemView
             system={system}
+            places={places}
             shown={shown}
             state={{ ...state, view }}
             onOpen={open}
@@ -178,6 +182,17 @@ export function MapViews({ map }: MapViewsProps) {
             parts={codebase}
             system={system}
             shown={view === "codebase" ? shownPart : undefined}
+            item={state.item}
+            aside={
+              <CodebaseFinder query={state.query} onQueryChange={search} />
+            }
+            results={
+              <CodebaseResults
+                groups={system?.flows ?? []}
+                places={places}
+                query={state.query}
+              />
+            }
           />
         </main>
       )}

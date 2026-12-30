@@ -7,15 +7,15 @@ import type { PartProps } from "./MapPage.types.ts";
 import styles from "./MapPage.module.css";
 
 /** What one part of a view shows, by its kind. */
-export function Part({ part, isShown }: PartProps) {
+export function Part({ part, isShown, item }: PartProps) {
   if (part.kind === "workspaces") {
-    return <WorkspacesDrawing part={part} isShown={isShown} />;
+    return <WorkspacesDrawing part={part} isShown={isShown} item={item} />;
   }
   if (part.kind === "links") {
-    return <EntryPicker part={part} />;
+    return <EntryPicker part={part} item={item} />;
   }
   if (part.kind === "table") {
-    return <FactTable columns={part.columns} rows={part.rows} />;
+    return <FactTable columns={part.columns} rows={part.rows} item={item} />;
   }
   if (part.kind === "facts") {
     return (
