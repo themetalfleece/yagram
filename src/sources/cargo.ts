@@ -21,16 +21,22 @@ const dependenciesSchema = z.record(z.string(), dependencySchema).default({});
 const listsSchema = z.object({
   dependencies: dependenciesSchema,
   "build-dependencies": dependenciesSchema,
+  // As Cargo takes it before the edition of 2024.
+  build_dependencies: dependenciesSchema,
 });
 
+const crateSchema = z
+  .object({
+    name: z.string(),
+    description: z.union([z.string(), inherited]).optional(),
+    workspace: z.string().optional(),
+  })
+  .optional();
+
 const manifestSchema = listsSchema.extend({
-  package: z
-    .object({
-      name: z.string(),
-      description: z.union([z.string(), inherited]).optional(),
-      workspace: z.string().optional(),
-    })
-    .optional(),
+  package: crateSchema,
+  // What Cargo called it first, and takes before the edition of 2024.
+  project: crateSchema,
   target: z.record(z.string(), listsSchema).default({}),
   workspace: z
     .object({
@@ -99,12 +105,13 @@ export function cargoWorkspaces({
             }
           })
       );
-      const crates = [...manifests].flatMap(([path, { file, manifest }]) =>
+      const crates = [...manifests].flatMap(([path, { file, manifest }]) => {
+        const own = manifest.package ?? manifest.project;
         // One that is not shown can still say what the others inherit.
-        manifest.package === undefined || !isShown(path)
+        return own === undefined || !isShown(path)
           ? []
-          : [{ path, file, manifest, own: manifest.package }]
-      );
+          : [{ path, file, manifest, own }];
+      });
       const paths = new Set(crates.map(({ path }) => path));
       // Says so when two have one name, which Cargo refuses in one workspace.
       pathsByName(crates.map(({ path, own }) => ({ path, name: own.name })));
@@ -155,6 +162,7 @@ export function cargoWorkspaces({
           .flatMap((lists) => [
             ...Object.entries(lists.dependencies),
             ...Object.entries(lists["build-dependencies"]),
+            ...Object.entries(lists.build_dependencies),
           ])
           .map(placeOf)
           .map(({ name, folder }) => ({

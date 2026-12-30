@@ -117,6 +117,40 @@ export default { title: "Shop", root: ${JSON.stringify(top)}, codebase: { sectio
     }
   );
 
+  it("tells of the uses it can settle for no folder", async () => {
+    const symbol = "scip-python python shop 0.1.0 shop/Money#";
+    const paths = ["shop/billing/a.py", "shop/mail/b.py", "shop/orders/c.py"];
+    for (const file of paths) {
+      write({ file, text: "" });
+    }
+    write({
+      file: "index.scip",
+      text: Buffer.concat([
+        field(1, field(3, pathToFileURL(root).href)),
+        ...paths.map((path) =>
+          field(
+            2,
+            Buffer.concat([
+              field(1, path),
+              occurrence({ symbol, roles: path.endsWith("c.py") ? 8 : 1 }),
+            ])
+          )
+        ),
+      ]),
+    });
+    write({
+      file: "docs/system-map/map.config.mjs",
+      text: 'export default { title: "Shop" };',
+    });
+    const said = await writeIndex({
+      folder: join(root, "docs/system-map"),
+      scip: [join(root, "index.scip")],
+    });
+    expect(said).toContain(
+      "- shop/orders/c.py uses shop/Money#, of shop/billing/a.py, shop/mail/b.py\n"
+    );
+  });
+
   it("refuses an index of none of the files the map is of", async () => {
     write({ file: "other/shop/a.py", text: "" });
     write({ file: "services/api/a.py", text: "" });

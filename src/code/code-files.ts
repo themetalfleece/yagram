@@ -22,6 +22,11 @@ export function isCodeFile(file: string): boolean {
   return CODE.test(file) && !(NOT_CODE.test(file) || OF_TEST_RUN.test(file));
 }
 
+/** The same of a page of MDX too, which imports what it shows but is no code of its own. */
+export function canImport(file: string): boolean {
+  return isCodeFile(file.replace(/\.mdx$/i, ".jsx"));
+}
+
 /**
  * What each language calls its tests. In Go and Rust a folder or a file of the code itself can be
  * called `spec` or `test`, as `pod_spec.go`.

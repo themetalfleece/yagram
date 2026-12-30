@@ -1,6 +1,5 @@
 import { basename, dirname, join } from "node:path/posix";
 import { isTestFile } from "../code/code-files.ts";
-import { withoutComments } from "../code/comments.ts";
 import { folderPath, pathIn } from "./folder-path.ts";
 import { pathsByName } from "./paths-by-name.ts";
 import type {
@@ -39,21 +38,57 @@ function modulesIn({ files, read }: Repository): Module[] {
     });
 }
 
-function depthOf({ path }: Module): number {
-  return path === "." ? 0 : path.length;
+/** The modules by their folders, and by their names. */
+type Known = { byPath: Map<string, Module>; byName: Map<string, Module> };
+
+function knownIn(modules: Module[]): Known {
+  return {
+    byPath: new Map(modules.map((module) => [module.path, module])),
+    // Of two with one name, the first.
+    byName: new Map(
+      modules
+        .filter(({ name }) => name !== "")
+        .toReversed()
+        .map((module) => [module.name, module])
+    ),
+  };
 }
 
-/** The folder a file is of, among those that have a module of their own, or nothing. */
+/** The module a file is of, whose folder is the nearest over it, or nothing. */
 function moduleOf({
   file,
-  modules,
+  known: { byPath },
 }: {
   file: string;
-  modules: Module[];
+  known: Known;
 }): Module | undefined {
-  return modules
-    .filter(({ path }) => path === "." || file.startsWith(`${path}/`))
-    .toSorted((first, second) => depthOf(second) - depthOf(first))[0];
+  let folder = dirname(file);
+  while (folder !== "." && !byPath.has(folder)) {
+    folder = dirname(folder);
+  }
+  return byPath.get(folder);
+}
+
+/**
+ * The modules of the repository that a `go.mod` puts in the place of others, by the names it imports
+ * them by. Such a one can call itself otherwise, as a copy of another's code does.
+ */
+function replacedIn({
+  module: { path, text },
+  known: { byPath },
+}: {
+  module: Module;
+  known: Known;
+}): Map<string, Module> {
+  const lines = text.matchAll(
+    /^[ \t]*(?:replace[ \t]+)?["`]?([^\s/"`(][^\s"`]*)["`]?(?:[ \t]+v\S+)?[ \t]*=>[ \t]*["`]?(\.\.?(?:\/[^\s"`]*)?)/gm
+  );
+  return new Map(
+    [...lines].flatMap(([, name = "", place = ""]): [string, Module][] => {
+      const module = byPath.get(join(path, place).replace(/(?<=.)\/$/, ""));
+      return module === undefined ? [] : [[name, module]];
+    })
+  );
 }
 
 /** Go's own rule: it builds no folder that starts with `_` or `.`, and no `testdata` or `vendor`. */
@@ -61,41 +96,75 @@ function isBuilt(file: string): boolean {
   return !(isTestFile(file) || IS_LEFT_OUT.test(file));
 }
 
-/** What a file imports, which stands before all else in it. A script that Go is told to ignore has none. */
+/** The parts of Go's code before its first declaration: a comment, a string, a word or a sign. */
+const PARTS =
+  /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"([^"\n]*)"|`([^`]*)`|([\w\p{L}]+)|[()]/gu;
+
+/** What starts a declaration, also in a page of templ. */
+const DECLARES = new Set([
+  "func",
+  "type",
+  "var",
+  "const",
+  "templ",
+  "css",
+  "script",
+]);
+
+/**
+ * What a file imports, which stands before all else in it. No more of it is read, since what follows
+ * can be a string of many megabytes. A script that Go is told to ignore has none.
+ */
 function importsIn(text: string): string[] {
   if (/^\/\/go:build ignore\s*$/m.test(text)) {
     return [];
   }
-  const code = withoutComments({ text, hasHashComments: false });
-  const [head = ""] = code.split(
-    /^(?:func|type|var|const|templ|css|script)\b/m,
-    1
-  );
-  return [...head.matchAll(/^import\s*(?:\(([^)]*)\)|(.+))/gm)].flatMap(
-    ([, group, single = ""]) =>
-      [...(group ?? single).matchAll(/["`]([^"`\n]+)["`]/g)].map(
-        ([, path = ""]) => path
-      )
-  );
+  const imported: string[] = [];
+  let place: "outside" | "import" | "group" = "outside";
+  let last = "";
+  for (const [part, quoted, raw, word] of text.matchAll(PARTS)) {
+    const path = quoted ?? raw;
+    if (path !== undefined && place !== "outside") {
+      imported.push(path);
+      place = place === "group" ? "group" : "outside";
+    } else if (part === "(" && place === "import") {
+      place = "group";
+    } else if (part === ")") {
+      place = "outside";
+    } else if (word !== undefined && place === "outside") {
+      // A package can be called `css`.
+      if (DECLARES.has(word) && last !== "package") {
+        break;
+      }
+      place = word === "import" ? "import" : "outside";
+      last = word;
+    }
+  }
+  return imported;
 }
 
 /** The folder that an import is of, in the repository's own modules, or nothing for another's. */
 function folderOf({
   imported,
-  modules,
+  replaced,
+  known: { byName },
 }: {
   imported: string;
-  modules: Module[];
+  /** What stands in the place of others for the module that imports it. */
+  replaced: Map<string, Module>;
+  known: Known;
 }): string | undefined {
-  const home = modules
-    .filter(
-      ({ name }) =>
-        name !== "" && (imported === name || imported.startsWith(`${name}/`))
-    )
-    .toSorted((first, second) => second.name.length - first.name.length)[0];
-  return home === undefined
-    ? undefined
-    : join(home.path, imported.slice(home.name.length + 1));
+  // The longest name that fits, as Go takes it.
+  for (let name = imported; name !== "."; name = dirname(name)) {
+    const home = replaced.get(name) ?? byName.get(name);
+    if (home !== undefined) {
+      return join(home.path, imported.slice(name.length + 1));
+    }
+    if (name === dirname(name)) {
+      break;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -104,15 +173,15 @@ function folderOf({
  */
 function builtFiles({
   repository: { files, read },
-  modules,
+  known,
 }: {
   repository: Repository;
-  modules: Module[];
+  known: Known;
 }): { file: string; module: Module; imports: string[] }[] {
   return files
     .filter((file) => /\.(?:go|templ)$/.test(file) && isBuilt(file))
     .flatMap((file) => {
-      const module = moduleOf({ file, modules });
+      const module = moduleOf({ file, known });
       return module === undefined
         ? []
         : [{ file, module, imports: importsIn(read(file)) }];
@@ -166,16 +235,22 @@ export function goModules({
       );
       const shown = new Set(modules.map(({ path }) => path));
       pathsByName(modules);
-      const built = builtFiles({ repository, modules: all });
-      return modules.map(({ path, file, name, text }) => {
-        const own = built.filter(({ module }) => module.path === path);
+      const known = knownIn(all);
+      const built = Map.groupBy(
+        builtFiles({ repository, known }),
+        ({ module }) => module.path
+      );
+      return modules.map((module) => {
+        const { path, file, name, text } = module;
+        const own = built.get(path) ?? [];
+        const replaced = replacedIn({ module, known });
         const imported = new Set(own.flatMap(({ imports }) => imports));
         const others = [...imported].flatMap((each) => {
-          const folder = folderOf({ imported: each, modules: all });
+          const folder = folderOf({ imported: each, replaced, known });
           const other =
             folder === undefined
               ? undefined
-              : moduleOf({ file: `${folder}/`, modules: all });
+              : moduleOf({ file: `${folder}/.`, known });
           return other === undefined ||
             other.path === path ||
             !shown.has(other.path)
@@ -200,7 +275,7 @@ export function goModules({
             packages.find((each) => each !== undefined),
           imports: [...new Set(others)],
           libraries: requiredIn(text).filter(
-            (library) => !all.some((module) => module.name === library)
+            (library) => !(known.byName.has(library) || replaced.has(library))
           ),
           manifest: file,
         };
@@ -228,9 +303,19 @@ export function goFolders({ folder: named }: { folder: string }): Source {
 
   return {
     find(repository) {
-      const modules = modulesIn(repository);
+      const known = knownIn(modulesIn(repository));
+      const replacedBy = new Map(
+        [...known.byPath.values()].map((module) => [
+          module,
+          replacedIn({ module, known }),
+        ])
+      );
       const usesByName = new Map<string, Set<string>>();
-      for (const { file, imports } of builtFiles({ repository, modules })) {
+      for (const { file, module, imports } of builtFiles({
+        repository,
+        known,
+      })) {
+        const replaced = replacedBy.get(module) ?? new Map();
         const name = nameIn(file);
         if (name === undefined) {
           continue;
@@ -238,7 +323,7 @@ export function goFolders({ folder: named }: { folder: string }): Source {
         const uses = usesByName.get(name) ?? new Set();
         usesByName.set(name, uses);
         for (const imported of imports) {
-          const place = folderOf({ imported, modules });
+          const place = folderOf({ imported, replaced, known });
           const other = place === undefined ? undefined : nameIn(`${place}/`);
           if (other !== undefined && other !== name) {
             uses.add(other);

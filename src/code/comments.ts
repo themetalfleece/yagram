@@ -32,6 +32,23 @@ export const STRING = new RegExp(
 export const EXPRESSION =
   /(?<=(?:^|[(,=:[!&|?{};\n]|=>|\breturn)\s*)\/(?![/*])(?:[^/\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+\//;
 
+const COMMENTS = "/\\*[\\s\\S]*?\\*/|//[^\\n]*";
+
+/** What to keep, in the brackets, and the comments of a language without those of a `#`. */
+const WITHOUT_HASH = new RegExp(
+  `(${STRING.source}|${EXPRESSION.source})|${COMMENTS}`,
+  "g"
+);
+
+/**
+ * The same with those of a `#`, which is not the private method of JavaScript in `#refresh() {`, nor
+ * among the words of a list in Elixir, which can be colours: `~w(#fff #000)`.
+ */
+const WITH_HASH = new RegExp(
+  `(${STRING.source}|${EXPRESSION.source}|~[wW](?:\\([^)]*\\)|\\[[^\\]]*\\]|\\{[^}]*\\}))|${COMMENTS}|(?<=^|\\s)#(?!\\[|\\w+\\([^\\n]*\\{[ \\t]*(?:\\n|$))[^\\n]*`,
+  "g"
+);
+
 /** Code without its comments and doc strings. A string that looks like one keeps its text. */
 export function withoutComments({
   text,
@@ -41,21 +58,10 @@ export function withoutComments({
   /** Whether a `#` starts a comment, as in Python. In JavaScript it starts a private name. */
   hasHashComments: boolean;
 }): string {
-  // Not a private method of JavaScript: `#refresh() {`.
-  const hash = hasHashComments
-    ? "|(?<=^|\\s)#(?!\\[|\\w+\\([^\\n]*\\{[ \\t]*(?:\\n|$))[^\\n]*"
-    : "";
-  // The words of a list in Elixir, which can be colours: `~w(#fff #000)`.
-  const words = hasHashComments
-    ? "|~[wW](?:\\([^)]*\\)|\\[[^\\]]*\\]|\\{[^}]*\\})"
-    : "";
   return text
     .replace(/"""[\s\S]*?"""|'''[\s\S]*?'''/g, "")
     .replace(
-      new RegExp(
-        `(${STRING.source}|${EXPRESSION.source}${words})|/\\*[\\s\\S]*?\\*/|//[^\\n]*${hash}`,
-        "g"
-      ),
+      hasHashComments ? WITH_HASH : WITHOUT_HASH,
       (_, kept: string | undefined) => kept ?? ""
     );
 }

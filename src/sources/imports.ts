@@ -1,4 +1,6 @@
 import { posix } from "node:path";
+import { parseSync } from "vite";
+import { z } from "zod";
 import { EXPRESSION, STRING, withoutComments } from "../code/comments.ts";
 import type { Alias } from "./aliases.ts";
 import type { IsThere, Places } from "./places.ts";
@@ -9,7 +11,11 @@ import type { IsThere, Places } from "./places.ts";
  * SQL, has no `import` before it, and the `@import` of a style is none.
  */
 const QUOTED =
-  /((?<![\w$@]|(?<!\.\.)\.)(?:(?:import|export)\b(?:(?!\b(?:import|export)\b)[\w\p{L}$*{},\s])*\bfrom|import|(?:import|require(?:\.resolve|\.context)?)\s*\(|import\.meta\.glob\s*(?:<[^"'`]*>\s*)?\(|new\s+URL\s*\((?=\s*["'`]\.))\s*)?["'`]([^"'`\s]+)["'`]/gu;
+  /((?<![\w$@]|(?<!\.\.)\.)(?:(?:import|export)\b(?:(?!\b(?:import|export)\b)(?:[\w\p{L}$*{},\s]|(["'])[^"'\n]*\2(?=\s*(?:as\b|from\b|[,}]))))*\bfrom|import|(?:import|require(?:\.resolve|\.context)?)\s*\(|import\.meta\.glob\s*(?:<[^"'`]*>\s*)?\(|new\s+URL\s*\((?=\s*["'`]\.))\s*)?["'`]([^"'`\s]+)["'`]/gu;
+
+/** The file that holds the script of a component of Vue: `<script src="./card.ts">`. */
+const SCRIPT_FILE =
+  /<script\b[^>]*?\ssrc\s*=\s*["'](?!\/|[\w+.-]+:)([^"'\s]+)["']/g;
 
 /** Several patterns of files at once. */
 const GLOBS = /\bimport\.meta\.glob\s*(?:<[^"'`]*>\s*)?\(\s*\[([^\]]*)\]/g;
@@ -22,6 +28,10 @@ const IMPORTS_ITSELF = /\$\{[^}]*\b(?:import|require)\s*\(/;
 
 /** Whether a string shows code that imports something, as in a page of documentation or a generator. */
 function isShownCode(string: string): boolean {
+  // Most strings hold no such word, and the rest takes far longer.
+  if (!/import|export|require|URL/.test(string.replaceAll("\\", ""))) {
+    return false;
+  }
   const isMade = string.startsWith("`") && IMPORTS_ITSELF.test(string);
   return (
     !isMade &&
@@ -30,6 +40,160 @@ function isShownCode(string: string): boolean {
       ([, lead]) => lead !== undefined
     )
   );
+}
+
+/**
+ * The code of a page of MDX: what starts with an import or an export at the edge of the page, up to an
+ * empty line. What a fence encloses is shown and does not run.
+ */
+function codeOfPage(text: string): string {
+  let fence: string | undefined;
+  let isCode = false;
+  return text
+    .split("\n")
+    .filter((line) => {
+      const [, mark] = /^\s*(`{3,}|~{3,})/.exec(line) ?? [];
+      if (fence !== undefined) {
+        fence = mark?.startsWith(fence) === true ? undefined : fence;
+        return false;
+      }
+      if (mark !== undefined && !isCode) {
+        fence = mark;
+        return false;
+      }
+      isCode =
+        line.trim() !== "" && (isCode || /^(?:import|export)\b/.test(line));
+      return isCode;
+    })
+    .join("\n");
+}
+
+/** What is code from its first line to its last. */
+const CODE_ITSELF = /\.[cm]?[jt]sx?$/;
+
+/** The texts in what `import()` is given that it can be: both of `isDark ? "./dark" : "./light"`. */
+const GIVEN = /(?:^[\s(]*|[?:|&]\s*)(["'`])([^"'`\s]+)\1/g;
+
+/** What a parser is to take a file for. A script of a component has no JSX, and `<T>` in it is a type. */
+function parsedName(file: string): string {
+  return CODE_ITSELF.test(file) ? file : "script.ts";
+}
+
+/** A string, or what a template holds between what it puts in, as the parser gives them. */
+const stringSchema = z.object({
+  type: z.enum(["Literal", "TemplateElement"]),
+  start: z.number(),
+  end: z.number(),
+});
+
+/**
+ * What a parser finds that a pattern of text cannot: an `import()` within text of JSX that looks like
+ * a string or a comment, and each path that one can come to.
+ */
+function parsedImports({ file, code }: { file: string; code: string }) {
+  const { module } = parseSync(parsedName(file), code);
+  return module.dynamicImports.flatMap(({ moduleRequest: { start, end } }) =>
+    [
+      ...withoutComments({
+        text: code.slice(start, end),
+        hasHashComments: false,
+      }).matchAll(GIVEN),
+    ].map(([, , path = ""]) => path)
+  );
+}
+
+/** The most letters of a string that names a file. */
+const MOST_OF_A_PATH = 10_000;
+
+/** The code without its long strings, which name no file. */
+function withoutLongStrings({
+  file,
+  code,
+}: {
+  file: string;
+  code: string;
+}): string {
+  const long: { start: number; end: number }[] = [];
+  const left: unknown[] = [parseSync(parsedName(file), code).program];
+  while (left.length > 0) {
+    const node = left.pop();
+    if (typeof node !== "object" || node === null) {
+      continue;
+    }
+    const { data } = stringSchema.safeParse(node);
+    if (data !== undefined && data.end - data.start > MOST_OF_A_PATH) {
+      long.push(data);
+      continue;
+    }
+    for (const inner of Object.values(node)) {
+      left.push(inner);
+    }
+  }
+  // Each keeps its first and last two letters, which are or hold its quotes.
+  return long
+    .toSorted((first, second) => second.start - first.start)
+    .reduce(
+      (text, { start, end }) => text.slice(0, start + 1) + text.slice(end - 2),
+      code
+    );
+}
+
+/** What the patterns above find in code. */
+function matchedImports(scripts: string): string[] {
+  const code = withoutComments({
+    text: scripts,
+    hasHashComments: false,
+  }).replace(TEXT, (string) => (isShownCode(string) ? '""' : string));
+  const single = [...code.matchAll(QUOTED)].flatMap(([, lead, , path = ""]) =>
+    lead === undefined ? [] : [path]
+  );
+  const listed = [...code.matchAll(GLOBS)].flatMap(([, list = ""]) =>
+    [...list.matchAll(/["'`]([^"'`\s]+)["'`]/g)].map(([, path = ""]) => path)
+  );
+  return [...single, ...listed.filter((path) => !path.startsWith("!"))];
+}
+
+/** All that a module's code imports, by its patterns and, where they can miss one, by a parser. */
+function allImports({ file, code }: { file: string; code: string }): string[] {
+  // Only what stands over the page of a component of Astro is code from start to end.
+  const [head = "", script = ""] = file.endsWith(".astro")
+    ? (/^\s*---\r?\n([\s\S]*?)\n---/.exec(code) ?? [])
+    : [code, code];
+  let matched: string[];
+  try {
+    matched = matchedImports(code);
+  } catch (error) {
+    // A string of millions of letters is more than a pattern can go through.
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+    const short =
+      withoutLongStrings({ file, code: script }) +
+      (head === code ? "" : code.slice(head.length));
+    if (short === code) {
+      throw new Error(
+        `${file} holds a text that is too long to find its imports. If a tool writes the file, have git ignore it, or move the text to a file that is no code.`
+      );
+    }
+    return allImports({ file, code: short });
+  }
+  if (!/\bimport\s*\(/.test(code)) {
+    return matched;
+  }
+  return [...new Set([...matched, ...parsedImports({ file, code: script })])];
+}
+
+/** The part of a file that runs. */
+function codeIn({ file, text }: { file: string; text: string }): string {
+  if (/\.mdx$/i.test(file)) {
+    return codeOfPage(text);
+  }
+  // What a template shows is no code, and `/api/*` in it opens no comment.
+  return /\.(?:vue|svelte)$/.test(file)
+    ? [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
+        .map(([, script = ""]) => script)
+        .join("\n")
+    : text;
 }
 
 /**
@@ -44,30 +208,16 @@ export function importsIn({
   file: string;
   text: string;
 }): string[] {
-  // What a template shows is no code, and `/api/*` in it opens no comment.
-  const scripts = /\.(?:vue|svelte)$/.test(file)
-    ? [...text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
-        .map(([, script = ""]) => script)
-        .join("\n")
-    : text;
-  const code = withoutComments({
-    text: scripts,
-    hasHashComments: false,
-  }).replace(TEXT, (string) => (isShownCode(string) ? '""' : string));
-  const single = [...code.matchAll(QUOTED)].flatMap(([, lead, path = ""]) =>
-    lead === undefined ? [] : [path]
-  );
-  const listed = [...code.matchAll(GLOBS)].flatMap(([, list = ""]) =>
-    [...list.matchAll(/["'`]([^"'`\s]+)["'`]/g)].map(([, path = ""]) => path)
-  );
-  return [...single, ...listed.filter((path) => !path.startsWith("!"))].flatMap(
-    (path) => {
-      const known = path
-        .replace(/(?<=.)\?.*$/, "")
-        .replace(/\/[^/]*(?:\$\{|\*).*$/, "/");
-      return /\$\{|\*/.test(known) ? [] : [known];
-    }
-  );
+  const code = codeIn({ file, text });
+  const beside = file.endsWith(".vue")
+    ? [...text.matchAll(SCRIPT_FILE)].map(([, path = ""]) => path)
+    : [];
+  return [...beside, ...allImports({ file, code })].flatMap((path) => {
+    const known = path
+      .replace(/(?<=.)\?.*$/, "")
+      .replace(/\/[^/]*(?:\$\{|\*).*$/, "/");
+    return /\$\{|\*/.test(known) ? [] : [known];
+  });
 }
 
 /** The package an import is of: `@scope/ui` for `@scope/ui/button`. */

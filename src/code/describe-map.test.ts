@@ -6,6 +6,7 @@ import type {
   Untold,
 } from "../config/map.types.ts";
 import type { PagePart } from "../config/page-map.types.ts";
+import type { Source } from "../sources/source.types.ts";
 import { npmWorkspaces } from "../sources/workspaces.ts";
 import {
   EXAMPLE_CONFIG,
@@ -70,6 +71,27 @@ describe("describeMap", () => {
       { kind: "table", rows: [{ name: "/orders/[id]", facts: ["An order"] }] },
       { kind: "table", rows: [{ name: "docs/specs" }] },
     ]);
+  });
+
+  it("gives each source a list of files of its own", () => {
+    const seen: string[][] = [];
+    const source: Source = {
+      find({ files }) {
+        seen.push([...files]);
+        files.length = 0;
+        return [{ name: "one" }];
+      },
+    };
+    describeExample({
+      config: {
+        told: [
+          { id: "first", noun: "one", source },
+          { id: "second", noun: "one", source },
+        ],
+      },
+    });
+    expect(seen[0]?.length).toBeGreaterThan(0);
+    expect(seen[1]).toEqual(seen[0]);
   });
 
   it("counts a catalog's entries in a box", () => {

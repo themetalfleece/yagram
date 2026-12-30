@@ -86,8 +86,31 @@ describe("readIndex", () => {
   });
 });
 
+/** What a file uses of a symbol that others define, and whether that is unsettled. */
+function connectionOf({
+  by,
+  symbol = "pkg/",
+  definers,
+  also = [],
+}: {
+  by: string;
+  symbol?: string;
+  definers: string[];
+  /** The files whose own symbols it uses too. */
+  also?: string[];
+}) {
+  const files = definers.map((path) => ({
+    path,
+    defines: [symbol, path],
+    uses: [],
+  }));
+  const user = { path: by, defines: [], uses: [symbol, ...also] };
+  const { connections: found, unsettled } = connectionsIn([[...files, user]]);
+  return { uses: found.get(by), unsettled };
+}
+
 describe("the file of connections", () => {
-  const connections = connectionsIn([readIndex({ bytes: INDEX }).files]);
+  const { connections } = connectionsIn([readIndex({ bytes: INDEX }).files]);
 
   it("comes back as it was written", () => {
     expect(connections).toEqual(
@@ -101,14 +124,56 @@ describe("the file of connections", () => {
     );
   });
 
-  it("names no file for what several define", () => {
-    const files = ["a.go", "b.go"].map((path) => ({
-      path,
-      defines: ["pkg/"],
+  it("names the folder for what several files of it define", () => {
+    expect(
+      connectionOf({
+        by: "src/orders/c.go",
+        definers: ["src/pay/a.go", "src/pay/b.go"],
+      })
+    ).toEqual({ uses: ["src/pay/"], unsettled: [] });
+    expect(
+      connectionOf({
+        by: "src/orders/c.go",
+        definers: ["src/pay/a.go", "src/pay/in/b.go"],
+      })
+    ).toEqual({ uses: ["src/pay/"], unsettled: [] });
+  });
+
+  it("names no folder where a file of it is known, or for what stands beside the user", () => {
+    expect(
+      connectionOf({
+        by: "src/orders/c.go",
+        definers: ["src/pay/a.go", "src/pay/b.go"],
+        also: ["src/pay/b.go"],
+      })
+    ).toEqual({ uses: ["src/pay/b.go"], unsettled: [] });
+    expect(connectionOf({ by: "c.go", definers: ["a.go", "b.go"] })).toEqual({
       uses: [],
-    }));
-    const user = { path: "c.go", defines: [], uses: ["pkg/"] };
-    expect(connectionsIn([[...files, user]]).get("c.go")).toEqual([]);
+      unsettled: [],
+    });
+  });
+
+  it("tells of what files of several folders define", () => {
+    const definers = ["src/pay/a.ts", "src/mail/b.ts"];
+    const [path, symbol] = ["src/orders/c.ts", "Money#"];
+    expect(connectionOf({ by: path, symbol, definers })).toEqual({
+      uses: [],
+      unsettled: [{ path, symbol, definers }],
+    });
+    // One of a type's parts is known, and the other can be meant too.
+    expect(
+      connectionOf({ by: path, symbol, definers, also: ["src/pay/a.ts"] })
+    ).toEqual({
+      uses: ["src/pay/a.ts"],
+      unsettled: [{ path, symbol, definers }],
+    });
+    // A namespace is mentioned with whatever is used of it.
+    expect(
+      connectionOf({ by: path, definers, also: ["src/pay/a.ts"] })
+    ).toEqual({
+      uses: ["src/pay/a.ts"],
+      unsettled: [],
+    });
   });
 
   it("keeps two parts with files of the same names apart, and joins two that share", () => {
@@ -117,14 +182,21 @@ describe("the file of connections", () => {
       { path: `${part}/place.py`, defines: [], uses: ["app.store/"] },
     ]);
     const other = { path: "c/use.py", defines: [], uses: ["app.store/"] };
-    const both = connectionsIn([...parts, [other]]);
+    const { connections: both, unsettled } = connectionsIn([...parts, [other]]);
     expect(both.get("a/place.py")).toEqual(["a/store.py"]);
     expect(both.get("b/place.py")).toEqual(["b/store.py"]);
     expect(both.get("c/use.py")).toEqual([]);
-    const [first = []] = parts;
-    expect(connectionsIn([first, [other]]).get("c/use.py")).toEqual([
-      "a/store.py",
+    expect(unsettled).toEqual([
+      {
+        path: "c/use.py",
+        symbol: "app.store/",
+        definers: ["a/store.py", "b/store.py"],
+      },
     ]);
+    const [first = []] = parts;
+    expect(connectionsIn([first, [other]]).connections.get("c/use.py")).toEqual(
+      ["a/store.py"]
+    );
   });
 });
 
@@ -161,6 +233,19 @@ describe("indexedFolders", () => {
       { name: "new", uses: [] },
       { name: "orders", uses: ["billing"] },
     ]);
+  });
+
+  it("draws the use of a folder of which no file is known", () => {
+    const uses = new Map([
+      ["src/orders/place.go", ["src/billing/"]],
+      ["src/billing/charge.go", []],
+    ]);
+    const found = indexedFolders({ folder: "src" }).find({
+      root: "/",
+      files: [CONNECTIONS, ...uses.keys()],
+      read: () => writeConnections(uses),
+    });
+    expect(found).toContainEqual({ name: "orders", uses: ["billing"] });
   });
 
   it("takes a file beside the folders for a thing where a file is a module", () => {
