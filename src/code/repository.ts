@@ -136,7 +136,15 @@ export function apiAddressesIn(root: string): { file: string; text: string }[] {
       // Settings of the reader's own would put more in a line, or refuse the search.
       ...["--no-recurse-submodules", "--no-line-number", "--no-column"],
       ...["--no-color", "--no-full-name"],
-      "https?://([A-Za-z0-9.-]*(api|hooks)[A-Za-z0-9-]*\\.[A-Za-z0-9.-]+|slack\\.com/api)",
+      `https?://(${[
+        "[A-Za-z0-9.-]*(api|hooks)[A-Za-z0-9-]*\\.[A-Za-z0-9.-]+",
+        // Those whose host does not say that it is an API's.
+        "slack\\.com/api",
+        "challenges\\.cloudflare\\.com/turnstile",
+        "(www\\.)?(google\\.com|recaptcha\\.net)/recaptcha/(api|enterprise)",
+        "js\\.hcaptcha\\.com",
+        "hcaptcha\\.com/siteverify",
+      ].join("|")})`,
       ...["--", ".", ":(exclude,icase)*.md", ":(exclude,icase)*.mdx"],
     ],
     isEmptyFine: true,

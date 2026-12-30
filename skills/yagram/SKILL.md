@@ -152,7 +152,7 @@ A source finds the things of one kind in the code: workspaces, crates, Go packag
 - a place, library, signal or box that is named and does not exist, and boxes that overlap or leave their drawing;
 - a flow or a case that cannot be played: no steps, a step that lights nothing up, two with one `id`;
 - a flow, a case, a step or a tour that is too long to follow;
-- an outside service that the code uses and no box, arrow or flow names, such as Stripe or Twilio. It knows some thirty, by the package or the address of the API, so look for others yourself;
+- an outside service that the code uses and no box, arrow or flow names, such as Stripe or Sentry. It knows some thirty, by the package or the address of the API, so look for others yourself;
 - everything held to the flows that no flow tells, and everything a flow tells that is gone;
 - a diagram whose parts are not the ones in the code's list, or that names something gone;
 - a line that a step, a box, an arrow or a part shows and that is gone.

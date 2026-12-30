@@ -25,8 +25,9 @@ type Service = {
 };
 
 /**
- * Those whose loss a user would feel. What only watches or measures, such as a tracker of errors, is
- * left out: few maps draw it. So is a package that anything but its service's client is called.
+ * Those whose loss a user would feel, and those that are sent errors, which hold what users did. What
+ * only counts, such as visits or load, is left out: it is often set up where no code says so. So is a
+ * package that anything but its service's client is called.
  */
 const SERVICES: Service[] = [
   {
@@ -183,6 +184,48 @@ const SERVICES: Service[] = [
     name: "HubSpot",
     packages: /^(?:@hubspot\/api-client|hubspot-api-client)$/,
     host: "hubapi.com",
+  },
+  {
+    name: "Turnstile",
+    isWord: true,
+    packages:
+      /^(?:@marsidev\/react-turnstile|@nuxtjs\/turnstile|(?:react|vue|svelte|ngx|django)-turnstile)$/,
+    // Most sites load it from its address, with no package.
+    api: /https?:\/\/challenges\.cloudflare\.com\/turnstile(?![\w.-])/,
+  },
+  {
+    name: "reCAPTCHA",
+    packages:
+      /^(?:(?:react-google|ng|vue|express|django)-recaptcha(?:-v?\d)?|recaptcha|google\/recaptcha|@google-cloud\/recaptcha-enterprise.*|google(?:-|\/)cloud-recaptcha-enterprise|cloud\.google\.com\/go\/recaptchaenterprise.*)$/,
+    // Its console and its guides are on the same hosts.
+    api: /https?:\/\/(?:(?:www\.)?(?:google\.com|recaptcha\.net)\/recaptcha\/(?:api|enterprise)|recaptchaenterprise\.googleapis\.com)(?![\w-])/,
+  },
+  {
+    name: "hCaptcha",
+    packages:
+      /^(?:@hcaptcha\/(?!types$).+|(?:vue3?|django)-hcaptcha|hcaptcha)$/,
+    api: /https?:\/\/(?:(?:js|api)\.hcaptcha\.com|hcaptcha\.com\/siteverify)(?![\w.-])/,
+  },
+  {
+    name: "Sentry",
+    // It takes what Sentry's own packages send.
+    also: ["GlitchTip"],
+    isWord: true,
+    // The rest under its name builds or uploads, and sends no errors.
+    packages:
+      /^(?:@sentry\/(?!cli$|types$|wizard$|(?:babel|bundler|esbuild|rollup|vite|webpack)-).+|sentry(?:-(?:sdk|ruby|rails|expo))?|sentry\.(?!cli$).+|sentry\/sentry(?:-(?:laravel|symfony))?|github\.com\/getsentry\/sentry-go.*)$/,
+  },
+  {
+    name: "Bugsnag",
+    also: ["Insight Hub"],
+    packages:
+      /^(?:@bugsnag\/(?!cli$|source-maps$|build-).+|bugsnag(?:-js|\..+)?|bugsnag\/bugsnag(?:-(?:laravel|symfony))?|github\.com\/bugsnag\/bugsnag-go.*)$/,
+  },
+  {
+    name: "Rollbar",
+    packages:
+      /^(?:@rollbar\/react|rollbar(?:\..+)?|rollbar\/rollbar(?:-laravel)?|github\.com\/rollbar\/rollbar-go.*)$/,
+    host: "rollbar.com",
   },
 ];
 

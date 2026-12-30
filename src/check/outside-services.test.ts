@@ -1,4 +1,9 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { apiAddressesIn } from "../code/repository.ts";
 import type { SystemMap } from "../config/map.types.ts";
 import { exampleRepository } from "../testing/example.ts";
 import { checkOutsideServices, servicesIn } from "./outside-services.ts";
@@ -73,6 +78,68 @@ describe("servicesIn", () => {
     ["go.mod", "require github.com/stripe/stripe-go v1.0.0 // indirect\n"],
   ])("takes no part in %s that says %s", (file, text) => {
     expect(namesIn({ [file]: text })).toEqual([]);
+  });
+
+  it.each([
+    ["@sentry/nextjs", ["Sentry"]],
+    ["sentry-expo", ["Sentry"]],
+    ["@sentry/cli", []],
+    ["@sentry/vite-plugin", []],
+    ["@bugsnag/js", ["Bugsnag"]],
+    ["@bugsnag/source-maps", []],
+    ["rollbar", ["Rollbar"]],
+    ["@marsidev/react-turnstile", ["Turnstile"]],
+    ["react-google-recaptcha-v3", ["reCAPTCHA"]],
+    ["@hcaptcha/react-hcaptcha", ["hCaptcha"]],
+    ["@hcaptcha/types", []],
+  ])("knows what %s speaks to", (dependency, names) => {
+    const text = JSON.stringify({ dependencies: { [dependency]: "1" } });
+    expect(namesIn({ "package.json": text })).toEqual(names);
+  });
+
+  it.each([
+    ["requirements.txt", "sentry_sdk[django]==2\nrollbar==1\nbugsnag==4", 3],
+    ["Gemfile", 'gem "sentry-rails"\ngem "recaptcha"\n', 2],
+    ["Cargo.toml", '[dependencies]\nsentry = "1"', 1],
+    ["Web.csproj", '<PackageReference Include="Sentry.AspNetCore" />', 1],
+    ["composer.json", '{"require":{"sentry/sentry-laravel":"^4"}}', 1],
+    [
+      "go.mod",
+      "require (\n\tgithub.com/getsentry/sentry-go v0.1.0\n\tcloud.google.com/go/recaptchaenterprise/v2 v2.1.0\n)\n",
+      2,
+    ],
+  ])("knows trackers and checks for robots by %s", (file, text, count) => {
+    expect(namesIn({ [file]: text })).toHaveLength(count);
+  });
+
+  it("finds a check for robots by its address, as git finds it", () => {
+    const folder = mkdtempSync(join(tmpdir(), "yagram-services-"));
+    try {
+      const files = {
+        "turnstile.ts":
+          'fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify");',
+        "recaptcha.html":
+          '<script src="https://www.google.com/recaptcha/api.js"></script>',
+        "hcaptcha.py": 'post("https://hcaptcha.com/siteverify")',
+        "links.ts":
+          "// https://www.google.com/recaptcha/admin https://docs.hcaptcha.com https://challenges.cloudflare.com",
+      };
+      for (const [file, text] of Object.entries(files)) {
+        writeFileSync(join(folder, file), text);
+      }
+      execFileSync("git", ["init", "-q"], { cwd: folder });
+      const found = servicesIn({
+        repository: exampleRepository(files),
+        addresses: apiAddressesIn(folder),
+      });
+      expect(Object.fromEntries(found)).toEqual({
+        Turnstile: "turnstile.ts",
+        reCAPTCHA: "recaptcha.html",
+        hCaptcha: "hcaptcha.py",
+      });
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
   });
 
   it("finds one by the address of its API, and not by a link to its site", () => {
