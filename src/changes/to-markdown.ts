@@ -236,7 +236,7 @@ export function changesInBrief({
     ...(story?.summary === undefined ? [] : [escaped(story.summary)]),
     page === undefined
       ? "There is no page to open."
-      : `**[Open the interactive map](${page})**. Sign in to GitHub first, or it says that there is no such page.`,
+      : `**[Open the interactive map](${page})** (Ctrl-click, or Cmd-click on a Mac, for a new tab). Sign in to GitHub first, or it says that there is no such page.`,
     ...unfinished(problems),
     (story?.flows ?? [])
       .map(

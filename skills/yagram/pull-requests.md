@@ -163,6 +163,7 @@ jobs:
 Tell the user:
 
 - **The link works for who can see the repository and is signed in to GitHub.** Others get a "not found", in a public repository too.
+- The link opens in the same tab, unless the reader holds Ctrl, or Cmd on a Mac. GitHub lets no comment open a new one by itself.
 - GitHub keeps the page for 90 days, or as long as the repository's settings say.
 - A pull request from a fork gets no comment, since GitHub lets it write none. The same text is in the summary of the run.
 - While the map lacks something that is new in the code, there is no page, and the comment says what is missing.

@@ -201,6 +201,8 @@ describe("the text of a story", () => {
     const brief = changesInBrief({ changes, problems: [], page });
     expect(brief.startsWith("<!-- yagram-changes -->\n")).toBe(true);
     expect(brief).toContain(`[Open the interactive map](${page})`);
+    // GitHub takes `target` away from a link, so the reader is told how.
+    expect(brief).toContain("for a new tab");
     expect(brief).toContain(`](${page}#changes/page)`);
     expect(brief).not.toContain("@somebody");
     expect(brief).not.toContain("[this](");
