@@ -124,7 +124,7 @@ type Packages = {
   exports: Map<string, Alias[]>;
 };
 
-function packagesIn(repository: Repository): Packages {
+export function packagesIn(repository: Repository): Packages {
   const { files, read } = repository;
   const exports = new Map<string, Alias[]>();
   const used = new Set<string>();
@@ -155,7 +155,7 @@ function packagesIn(repository: Repository): Packages {
 }
 
 /** Where an import of a package of the repository leads: to a file of it, or to its folder. */
-function placeInPackage({
+export function placeInPackage({
   path,
   from,
   packages: { homes, exports },

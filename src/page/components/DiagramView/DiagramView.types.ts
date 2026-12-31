@@ -26,6 +26,8 @@ export interface SteppedDrawingProps {
   drawing: PageDrawing;
   steps: PageStep[];
   isShown: boolean;
+  /** The steps to put a word before, such as those that are new. */
+  marked?: { indexes: Set<number>; word: string } | undefined;
 }
 
 export interface SequenceViewProps {

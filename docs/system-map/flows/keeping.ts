@@ -336,6 +336,20 @@ export const KEEPING: FlowGroup = {
           ],
         },
         {
+          text: "It also reads the code files that the branch changed, in both versions. So it can draw which files are new, moved or gone, and which imports are.",
+          signals: ["history"],
+          proof: [
+            {
+              file: "src/changes/structure.ts",
+              from: "export function structureChanges(",
+            },
+            {
+              file: "src/changes/earlier-files.ts",
+              from: "export function changedFiles(",
+            },
+          ],
+        },
+        {
           text: "You get the list as text to paste into the pull request. It also names the sentences and flows whose code changed while their words stayed, so you can read those again.",
           signals: ["result"],
           proof: [
@@ -375,6 +389,41 @@ export const KEEPING: FlowGroup = {
                 {
                   file: "src/page/components/ChangesView/ChangesView.component.tsx",
                   from: "export function ChangesView(",
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: "story",
+          when: "Your agent also tells which workflows are different",
+          after: 3,
+          tells: { commands: ["story"] },
+          steps: [
+            {
+              text: "Your agent writes how each workflow went before and how it goes now, and runs `yagram story`.",
+              signals: ["command", "compare"],
+              proof: [
+                { file: "src/cli/cli.ts", from: "async function story(" },
+              ],
+            },
+            {
+              text: "yagram looks up the code of each step, the earlier ones in the earlier version. A workflow whose code isn't there is left out, and it says why.",
+              signals: ["history", "changes"],
+              proof: [
+                {
+                  file: "src/changes/story.ts",
+                  from: "export async function describeStory(",
+                },
+              ],
+            },
+            {
+              text: "It prints the workflows as a comment that nobody sees in the pull request's description. Your CI reads them from there, checks them again and puts them on the page.",
+              signals: ["result"],
+              proof: [
+                {
+                  file: "src/changes/story.ts",
+                  from: "export function storyComment(",
                 },
               ],
             },

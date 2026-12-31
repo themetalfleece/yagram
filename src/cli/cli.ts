@@ -5,7 +5,8 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { claimText } from "../changes/claims-to-reread.ts";
 import { loadChanges, rereadSince } from "../changes/load-changes.ts";
-import { changesToMarkdown } from "../changes/to-markdown.ts";
+import { readStory, storyComment } from "../changes/story.ts";
+import { changesInBrief, changesToMarkdown } from "../changes/to-markdown.ts";
 import { mapPathsOf, reviewSince } from "../check/review.ts";
 import { findRoot, sparseFilesIn, submodulesIn } from "../code/repository.ts";
 import { DEFAULT_FOLDER, type LoadedMap, loadMap } from "../config/load-map.ts";
@@ -36,14 +37,19 @@ const HELP = `yagram <command> [folder]
   dev     Serve the page, following changes (--port <number>). It has a field for questions, which
           your own agent answers from the code
   build   Build the page (--out <folder>, --single-file)
-  diff    Print what changed in the map since the branch left --compare <branch>
+  diff    Print what changed in the map and in the structure of the code since the branch left
+          --compare <branch>. --brief is for a comment on a pull request, and links to the page at
+          --page <address>
+  story   Hold what your agent tells of a branch to the code of both versions (--compare <branch>,
+          --story <file>), and print it for the pull request's description
   index   Write which file uses which, in any language, from what its indexer found (--scip <file>,
           once for each)
   skill   Install or update the agent skill (--to <skills folder>)
 
 --agent <command> names what answers questions: claude, codex, or a command that reads a prompt and
 prints a reply. YAGRAM_AGENT does too. Without either it is the first of the two installed.
---compare <branch> opens dev and build on what changed since the branch left it.
+--compare <branch> opens dev and build on what changed since the branch left it. With --story <file>,
+dev, build and diff show its workflows too. The file can be a pull request's description.
 
 The folder holds map.config.ts. It is ${DEFAULT_FOLDER} unless named. --version prints the version.`;
 
@@ -52,9 +58,10 @@ const OPTIONS: Record<string, string[]> = {
   init: [],
   check: [],
   due: [],
-  dev: ["port", "agent", "compare"],
-  build: ["out", "single-file", "compare"],
-  diff: ["compare"],
+  dev: ["port", "agent", "compare", "story"],
+  build: ["out", "single-file", "compare", "story"],
+  diff: ["compare", "story", "brief", "page"],
+  story: ["compare", "story"],
   index: ["scip"],
   skill: ["to"],
 };
@@ -247,22 +254,60 @@ function init(named: string | undefined): void {
 async function diff({
   folder,
   compareWith,
-}: {
+  storyFile,
+  isBrief,
+  page,
+}: PageOptions & {
   folder: string;
-  compareWith: string | undefined;
+  isBrief: boolean;
+  page: string | undefined;
 }): Promise<void> {
   if (compareWith === undefined) {
     throw new Error("Name what to compare with: --compare main");
   }
+  if (page !== undefined && !isBrief) {
+    throw new Error("--page is for --brief, which links to it.");
+  }
   const loaded = await loadMap(folder);
-  const changes = await loadChanges({ loaded, base: compareWith });
+  const changes = await loadChanges({ loaded, base: compareWith, storyFile });
   // Also beside the list, which may go to a file.
   for (const problem of loaded.problems) {
     console.error(problem);
   }
+  const { problems } = loaded;
   process.stdout.write(
-    changesToMarkdown({ changes, problems: loaded.problems })
+    isBrief
+      ? changesInBrief({ changes, problems, page })
+      : changesToMarkdown({ changes, problems })
   );
+}
+
+/** Holds a story to the code, and prints the comment that a description takes, or what is wrong. */
+async function story({
+  folder,
+  compareWith,
+  storyFile,
+}: PageOptions & { folder: string }): Promise<void> {
+  if (compareWith === undefined || storyFile === undefined) {
+    throw new Error(
+      "Name what to compare with and the story: --compare main --story story.json"
+    );
+  }
+  const told = readStory(storyFile);
+  const changes = await loadChanges({
+    loaded: await loadMap(folder),
+    base: compareWith,
+    storyFile,
+  });
+  const problems = changes.story?.problems ?? [];
+  if ("problem" in told || problems.length > 0) {
+    for (const problem of problems) {
+      console.error(problem);
+    }
+    process.exitCode = 1;
+    return;
+  }
+  console.log(storyComment(told.story));
 }
 
 function portOf(named: string): number {
@@ -328,6 +373,9 @@ async function run(): Promise<void> {
       port: { type: "string" },
       agent: { type: "string" },
       compare: { type: "string" },
+      story: { type: "string" },
+      brief: { type: "boolean" },
+      page: { type: "string" },
       out: { type: "string" },
       "single-file": { type: "boolean" },
       to: { type: "string" },
@@ -352,7 +400,10 @@ async function run(): Promise<void> {
     );
   }
   const folder = resolve(named ?? DEFAULT_FOLDER);
-  const options: PageOptions = { compareWith: values.compare };
+  const options: PageOptions = {
+    compareWith: values.compare,
+    storyFile: values.story === undefined ? undefined : resolve(values.story),
+  };
 
   const isHelp = values.help === true || ["help"].includes(command ?? "help");
   if (isHelp || command === undefined) {
@@ -366,6 +417,11 @@ async function run(): Promise<void> {
   );
   if (unused !== undefined) {
     throw new Error(`yagram ${command} has no --${unused}. See yagram --help.`);
+  }
+  if (values.story !== undefined && values.compare === undefined) {
+    throw new Error(
+      "--story tells what changed, so name what to compare with too: --compare main"
+    );
   }
   if (command === "init") {
     init(named);
@@ -402,7 +458,16 @@ async function run(): Promise<void> {
     return;
   }
   if (command === "diff") {
-    await diff({ folder, compareWith: values.compare });
+    await diff({
+      ...options,
+      folder,
+      isBrief: values.brief === true,
+      page: values.page,
+    });
+    return;
+  }
+  if (command === "story") {
+    await story({ ...options, folder });
     return;
   }
   if (command === "index") {

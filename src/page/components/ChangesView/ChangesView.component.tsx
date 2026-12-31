@@ -3,11 +3,14 @@ import { FormattedText } from "../FormattedText/FormattedText.component.tsx";
 import { ChangeCard } from "./ChangeCard.component.tsx";
 import { ChangedDrawing } from "./ChangedDrawing.component.tsx";
 import type { ChangesViewProps } from "./ChangesView.types.ts";
+import { StoryView } from "./StoryView.component.tsx";
+import { StructureView } from "./StructureView.component.tsx";
 import styles from "./ChangesView.module.css";
 
 /** What the map says now and did not say at an earlier commit, and the other way round. */
-export function ChangesView({ changes }: ChangesViewProps) {
-  const { base, isFirst, sections, claims, reread, drawing } = changes;
+export function ChangesView({ changes, system, item }: ChangesViewProps) {
+  const { base, isFirst, sections, claims, reread, drawing, structure, story } =
+    changes;
   const isRereading = claims.length + reread.length > 0;
 
   return (
@@ -19,8 +22,23 @@ export function ChangesView({ changes }: ChangesViewProps) {
             " It has no map in this folder, so all of this one is new."}
           {!isFirst && sections.length === 0 && " The map says the same."}
         </p>
+        {story?.summary !== undefined && (
+          <p id="story-summary">
+            <FormattedText>{story.summary}</FormattedText>
+          </p>
+        )}
         {drawing !== undefined && <ChangedDrawing drawing={drawing} />}
       </Band>
+      {story !== undefined && (
+        <Band title="Workflows">
+          <StoryView story={story} system={system} item={item} />
+        </Band>
+      )}
+      {structure !== undefined && (
+        <Band title="Code structure">
+          <StructureView structure={structure} />
+        </Band>
+      )}
       {isRereading && (
         <Band title="Read these again" isTinted>
           <p>

@@ -39,6 +39,10 @@
   }
 }
 
+.mark {
+  font: var(--map-type-label);
+}
+
 .onPaper {
   display: none;
 }

@@ -3,6 +3,8 @@ import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { compareMaps } from "../changes/compare-maps.ts";
+import { describeStory } from "../changes/story.ts";
+import { structureChanges } from "../changes/structure.ts";
 import { describeAnswer } from "../code/answers.ts";
 import { describeMap } from "../code/describe-map.ts";
 import type { AnswerDraft, PageMap } from "../config/page-map.types.ts";
@@ -1884,5 +1886,74 @@ describe("the changes", () => {
     expect(find('[data-changes="Arrows"] del').textContent).toBe("orders");
     expect(find('[data-changes="Arrows"] ins').textContent).toBe("wishes");
     expect(find("#reread a").getAttribute("href")).toBe("#flow/order");
+  });
+
+  it("plays a workflow as it was and as it is, at an address of its own", async () => {
+    const base = { name: "main", revision: "0123456789" };
+    const repository = exampleRepository({
+      [ROUTE_FILE]: "export default function Page() { return 1; }",
+    });
+    const before = {
+      ...describeMap({
+        config: EXAMPLE_CONFIG,
+        repository: exampleRepository(),
+      }),
+      repository: exampleRepository(),
+    };
+    const after = {
+      ...describeMap({ config: EXAMPLE_CONFIG, repository }),
+      repository,
+    };
+    const signals = [EXAMPLE_SYSTEM.connections[0]?.signal ?? ""];
+    const kept = {
+      text: "Somebody opens it.",
+      signals,
+      code: { file: ROUTE_FILE, from: "function Page()" },
+    };
+    const story = await describeStory({
+      told: {
+        story: {
+          summary: "Pages say one.",
+          flows: [
+            {
+              id: "page",
+              title: "The page",
+              before: { steps: [kept, { text: "It is empty.", signals }] },
+              after: { steps: [kept, { text: "It says one.", signals }] },
+            },
+          ],
+        },
+      },
+      before,
+      after,
+    });
+    const structure = structureChanges({
+      before: before.repository,
+      after: repository,
+      files: [{ path: STATUS_FILE, was: undefined, change: "added" }],
+      isLeftOut: () => false,
+    });
+    show({
+      ...after.map,
+      changes: { ...compareMaps({ base, before, after }), story, structure },
+    });
+    goTo("#changes/page");
+    expect(find("#story-summary").textContent).toBe("Pages say one.");
+    expect(find("[data-workflow=page] h3").hasAttribute("data-sought")).toBe(
+      true
+    );
+    expect(find("#workflow-page-now-steps").textContent).toContain(
+      "2. New: It says one."
+    );
+    expect(find("#workflow-page-now-steps").textContent).toContain(
+      "1. Somebody opens it."
+    );
+    press("[data-workflow=page] [aria-label='Which version'] button");
+    expect(find("#workflow-page-before-steps").textContent).toContain(
+      "2. Removed: It is empty."
+    );
+    expect(
+      document.querySelectorAll("#structure-drawing [data-change=added]")
+    ).toHaveLength(1);
   });
 });

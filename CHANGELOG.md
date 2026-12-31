@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **A pull request can carry the map of what it changes**, as a page that opens from a comment, with no download. The skill has the workflow for GitHub in `pull-requests.md`, and your agent can add it.
+- `yagram diff --compare` and the page show what a branch did to the structure of the code: the files and folders that are new, moved or gone, and the imports between them. It reads JavaScript, TypeScript and Go by itself, and other languages with `yagram index`.
+- Your agent can tell which workflows are different, before and after. `yagram story` holds each to the code of its own version, and prints them for the pull request's description. `diff`, `dev` and `build` show them with `--story`.
+- `yagram diff --brief` prints a few lines for a comment, with a link to the page.
+
 ## 0.2.0
 
 - **The check may name something new in a map that passed.** It fails when the code uses an outside service that the running system never names, such as Stripe, OpenAI, Turnstile or Sentry. It knows some thirty, by the package in a manifest of npm, Python, Ruby, PHP, Go, Rust or .NET, or by the address of the API. Draw it, or name it in a box's `technical`. One that is no part of the system goes in the system's new `outside`, with the reason.

@@ -68,22 +68,17 @@ The bar is there while `npx yagram dev` runs on your computer, for you alone, an
 
 ![See what a pull request really changes: a drawing with a new part and a changed one marked](docs/changes.webp)
 
-Your agent just changed forty files. What did it actually do? New parts, changed flows and what is gone, on the drawing instead of in a thousand lines of diff. Add this to your workflow for pull requests, or ask your agent to:
+Your agent just changed forty files. What did it actually do? Each pull request gets a comment with a link, and the link opens a page:
 
-```yaml
-- uses: actions/checkout@v7
-  with:
-    fetch-depth: 2 # the pull request's merge commit, and the branch it goes to
-# after installing, and before `yagram check`, which stops the run when it fails
-- run: npx yagram diff --compare HEAD^1 >> "$GITHUB_STEP_SUMMARY"
-- run: npx yagram build --compare HEAD^1 --single-file --out map-changes
-- uses: actions/upload-artifact@v7
-  with:
-    name: map-changes
-    path: map-changes
-```
+- **The system**, with new and changed parts marked on the drawing.
+- **The workflows** that are different, step by step, before and now. Your agent tells them, and yagram checks each step against the code.
+- **The code's structure**: which files are new, moved or gone, and what imports what.
 
-The list lands in the run's summary, and the page is there to download. When the code has something new that the map doesn't tell yet, the list says so, and no page is made until it does. The list also names each sentence to read again, because its code changed and its words did not.
+Ask your agent for it:
+
+> Put the yagram map on our pull requests
+
+It adds [one workflow](skills/yagram/pull-requests.md) to GitHub Actions. To see the same on your computer, run `npx yagram dev --compare main`.
 
 ### 🎨 A page that feels like your own
 

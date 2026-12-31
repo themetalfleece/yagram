@@ -1,4 +1,10 @@
-import { answerAddress, partAddress, TOUR_ADDRESS } from "#config/addresses.ts";
+import {
+  answerAddress,
+  CHANGES_ADDRESS,
+  partAddress,
+  TOUR_ADDRESS,
+  workflowAddress,
+} from "#config/addresses.ts";
 import type { PageMap } from "#config/page-map.types.ts";
 import type { AskedMap } from "./asked-map.ts";
 import { type Found, findByHash, hashOf } from "./flow-finder.ts";
@@ -7,7 +13,7 @@ import { pathOf } from "./relations.ts";
 
 /** The addresses of the views but the running system's, which any other address shows. */
 export const CODEBASE_HASH = "#codebase";
-export const CHANGES_HASH = "#changes";
+export const CHANGES_HASH = CHANGES_ADDRESS;
 
 export type View = "system" | "codebase" | "changes";
 
@@ -115,8 +121,17 @@ export function openAddress({
       parts: { ...state.parts, codebase: undefined },
     };
   }
-  if (hash === CHANGES_HASH && views.includes("changes")) {
-    return { ...state, view: "changes" };
+  if (
+    (hash === CHANGES_HASH || hash.startsWith(workflowAddress(""))) &&
+    views.includes("changes")
+  ) {
+    const name = hash.slice(workflowAddress("").length);
+    const isThere = map.changes?.story?.flows.some(({ id }) => id === name);
+    return {
+      ...state,
+      view: "changes",
+      item: isThere === true ? { name } : undefined,
+    };
   }
   const tourIndex = tourIndexOf({ map, hash });
   if (tourIndex !== undefined) {

@@ -1,6 +1,6 @@
 import { existsSync, realpathSync, symlinkSync } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
-import { findRoot, git } from "../code/repository.ts";
+import { basename, dirname, join, relative, sep } from "node:path";
+import { findRoot, git, openRepository } from "../code/repository.ts";
 import {
   hasConfig,
   type LoadedMap,
@@ -18,6 +18,7 @@ import {
   lostClaims,
 } from "./claims-to-reread.ts";
 import { compareMaps, type MapVersion } from "./compare-maps.ts";
+import { changedFiles, repositoryAt } from "./earlier-files.ts";
 import {
   doesTell,
   flowsToReread,
@@ -27,6 +28,8 @@ import {
 } from "./flows-to-reread.ts";
 import { earlierFolders } from "./map-moves.ts";
 import { forkPoint, withSnapshot } from "./snapshot.ts";
+import { describeStory, readStory } from "./story.ts";
+import { structureChanges } from "./structure.ts";
 
 /** A version of a map, with what is wrong with it there. */
 type ReadVersion = MapVersion & { problems: string[] };
@@ -107,28 +110,69 @@ async function versionAt({
   return versions.get(key);
 }
 
-/** What differs between the working tree's map and the one at the commit it left `base` at. */
+/**
+ * What differs between the working tree's map and the one at the commit it left `base` at, what the
+ * branch did to the structure of the code, and what its story tells.
+ */
 export async function loadChanges({
-  loaded: { folder: named, map, items, claims, textNow },
+  loaded: { folder: named, root: described, map, items, claims, textNow },
   base: name,
+  storyFile,
 }: {
   loaded: LoadedMap;
   base: string;
+  /** What an agent tells of the branch, or a pull request's description that holds it. */
+  storyFile?: string | undefined;
 }): Promise<MapChanges> {
   const root = findRoot(named);
   // Git names the root without links, and a path between the two needs both alike.
   const folder = realpathSync(named);
+  const top = realpathSync(root);
   const base = { name, revision: forkPoint({ root, base: name }) };
-  return compareMaps({
+  const before = await versionAt({
+    root: top,
+    folder,
+    before: earlierFolders(folder),
     base,
-    before: await versionAt({
-      root: realpathSync(root),
-      folder,
-      before: earlierFolders(folder),
-      base,
-    }),
-    after: { map, items, claims, textNow },
   });
+  const place = {
+    top,
+    root: realpathSync(described),
+    revision: base.revision,
+  };
+  const earlier = repositoryAt(place);
+  const now = openRepository(described);
+  const mapFolder = `${relative(place.root, folder).split(sep).join("/")}/`;
+  const told = storyFile === undefined ? undefined : readStory(storyFile);
+  return {
+    ...compareMaps({
+      base,
+      before,
+      after: { map, items, claims, textNow },
+    }),
+    structure: structureChanges({
+      before: earlier,
+      after: now,
+      files: changedFiles(place),
+      // A map at the root is beside the code, and only its config is told apart.
+      isLeftOut: (file) =>
+        mapFolder === "/"
+          ? /^map\.config\.\w+$/.test(file)
+          : file.startsWith(mapFolder),
+    }),
+    story:
+      told === undefined
+        ? undefined
+        : await describeStory({
+            told,
+            before: {
+              map: before?.map,
+              items: before?.items,
+              repository: earlier,
+            },
+            after: { map, items, repository: now },
+          }),
+  };
 }
 
 /** What git said of commits by their hashes, which is the same each time. Many sentences ask for it. */

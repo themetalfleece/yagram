@@ -284,6 +284,39 @@ export function goModules({
   };
 }
 
+/** The folders of the repository that each of these files of Go imports, tests and all else left out. */
+export function goImportsOf({
+  repository,
+  of,
+}: {
+  repository: Repository;
+  of: string[];
+}): Map<string, string[]> {
+  const asked = new Set(of.filter((file) => /\.(?:go|templ)$/.test(file)));
+  if (asked.size === 0) {
+    return new Map();
+  }
+  const { files, read } = repository;
+  const known = knownIn(modulesIn(repository));
+  const built = builtFiles({
+    repository: {
+      ...repository,
+      files: files.filter((file) => asked.has(file)),
+      read,
+    },
+    known,
+  });
+  return new Map(
+    built.map(({ file, module, imports }) => {
+      const replaced = replacedIn({ module, known });
+      const folders = imports.flatMap(
+        (imported) => folderOf({ imported, replaced, known }) ?? []
+      );
+      return [file, folders.filter((folder) => folder !== dirname(file))];
+    })
+  );
+}
+
 /**
  * Things that are a folder each in Go, such as the packages under `internal`, each using the ones its
  * files import. `folder` holds them, and `.` is the whole repository. A package whose files stand

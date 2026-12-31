@@ -15,7 +15,7 @@ const codeSchema = z.strictObject({
   lines: z.int().min(1).optional(),
 });
 
-const stepSchema = z.strictObject({
+export const stepSchema = z.strictObject({
   text,
   signals: z.array(text).optional(),
   boxes: z.array(text).optional(),
@@ -76,7 +76,7 @@ const sequenceSchema = z.strictObject({
   ),
 });
 
-const diagramSchema = z.discriminatedUnion("kind", [
+export const diagramSchema = z.discriminatedUnion("kind", [
   graphSchema,
   sequenceSchema,
 ]) satisfies z.ZodType<Diagram>;

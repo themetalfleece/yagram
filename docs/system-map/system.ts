@@ -85,6 +85,7 @@ export const SYSTEM_NODES: Record<string, SystemNode> = {
     summary: ["your branch", "with main"],
     details: [
       "Finds out what a branch changes in the map. It reads the map as it was where the branch started, and compares it with the one on the branch now.",
+      "It draws the files that are new, moved or gone, and compares the workflows your agent tells of with the code of both versions.",
       "It also names each sentence of the map whose code changed while its words stayed. `yagram due` asks it for those since the map was last read.",
       "It works on a temporary copy, so the files you are working on stay as they are.",
     ],
