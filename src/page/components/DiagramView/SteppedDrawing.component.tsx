@@ -15,6 +15,7 @@ export function SteppedDrawing({
   drawing,
   steps,
   isShown,
+  marked,
 }: SteppedDrawingProps) {
   const { Button } = useComponents();
   const { stepIndex, setStepIndex, handleStep } = useSteps(steps.length);
@@ -60,7 +61,11 @@ export function SteppedDrawing({
               className={styles.step}
             >
               <span>
-                <FormattedText>{`${index + 1}. ${item.text}`}</FormattedText>
+                {`${index + 1}. `}
+                {marked?.indexes.has(index) === true && (
+                  <strong className={styles.mark}>{marked.word}: </strong>
+                )}
+                <FormattedText>{item.text}</FormattedText>
               </span>
             </Button>
           </li>

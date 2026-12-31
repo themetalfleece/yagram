@@ -39,6 +39,14 @@ export function isFlowAddress(address: string): boolean {
   return address.startsWith(flowAddress(""));
 }
 
+/** What a branch changes, on a page that compares. */
+export const CHANGES_ADDRESS = "#changes";
+
+/** A workflow that an agent tells of a branch. */
+export function workflowAddress(id: string): string {
+  return `${CHANGES_ADDRESS}/${id}`;
+}
+
 /** The tour that builds the system up. A step of it follows after a colon, by its number. */
 export const TOUR_ADDRESS = "#tour";
 

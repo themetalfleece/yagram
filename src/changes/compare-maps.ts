@@ -343,6 +343,8 @@ export function compareMaps({
       claims: [],
       reread: [],
       drawing: undefined,
+      structure: undefined,
+      story: undefined,
     };
   }
 
@@ -393,5 +395,7 @@ export function compareMaps({
     ),
     reread: flowsToReread({ before, after }),
     drawing: drawn.drawing,
+    structure: undefined,
+    story: undefined,
   };
 }

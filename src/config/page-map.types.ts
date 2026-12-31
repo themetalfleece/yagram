@@ -285,6 +285,73 @@ export type ClaimToReread = {
 /** A flow whose words stayed while something it tells of changed. */
 export type FlowToReread = { id: string; title: string; because: string[] };
 
+/** One drawing of two versions, with what became of its boxes and arrows. */
+export type MarkedDrawing<Drawing extends PageDrawing = PageDrawing> = {
+  system: Drawing;
+  nodes: Record<string, Change>;
+  /** By the arrow's path. */
+  arrows: Record<string, Change>;
+};
+
+/** What a branch did to the files and folders of the code, and to what imports what. */
+export type StructureChanges = {
+  drawing: MarkedDrawing;
+  /** What the drawing leaves out, a sentence each. */
+  notes: string[];
+};
+
+/**
+ * One way through a workflow. Its steps play on the system's drawing, or on a `diagram` of its own.
+ * A sequence has no steps: its messages are them.
+ */
+export type StoryPath = {
+  steps?: FlowStep[] | undefined;
+  diagram?: Diagram | undefined;
+};
+
+/** Something that happens otherwise with a branch than without it. */
+export type StoryFlow = {
+  /** For its address, `#changes/<id>`: a-z, 0-9 and hyphens. */
+  id: string;
+  /** What someone or something does: "A user resets a password". */
+  title: string;
+  /** What is different, and what that means to who does it. */
+  text?: string | undefined;
+  /** How it went, held to the code as it was. None for what is new. */
+  before?: StoryPath | undefined;
+  /** How it goes now. None for what is gone. */
+  after?: StoryPath | undefined;
+};
+
+/** What an agent tells of a branch, for whoever reviews it. */
+export type Story = {
+  /** What the branch does, in a sentence or two. */
+  summary: string;
+  flows: StoryFlow[];
+};
+
+export type PageStoryPath = {
+  /** What happens on the system's drawing. */
+  steps: PageStep[];
+  diagram: PageDiagram | undefined;
+};
+
+export type PageStoryFlow = Pick<StoryFlow, "id" | "title" | "text"> & {
+  change: Change;
+  before: PageStoryPath | undefined;
+  after: PageStoryPath | undefined;
+};
+
+/** A story with the code it shows. */
+export type PageStory = {
+  summary: string | undefined;
+  flows: PageStoryFlow[];
+  /** Why a workflow, or the whole story, is left out. */
+  problems: string[];
+  /** The system as it was drawn, for the steps that play on it. */
+  earlier: PageDrawing | undefined;
+};
+
 /** What differs from an earlier version of the map. */
 export type MapChanges = {
   /** What it is compared with, as it was named, and that commit. */
@@ -296,14 +363,11 @@ export type MapChanges = {
   claims: ClaimToReread[];
   reread: FlowToReread[];
   /** The drawing of both versions together, with what changed in it. */
-  drawing:
-    | {
-        system: PageSystem;
-        nodes: Record<string, Change>;
-        /** By the arrow's path. */
-        arrows: Record<string, Change>;
-      }
-    | undefined;
+  drawing: MarkedDrawing<PageSystem> | undefined;
+  /** None when no file came, went or moved, and no import changed. */
+  structure: StructureChanges | undefined;
+  /** None unless one was given. */
+  story: PageStory | undefined;
 };
 
 /** What a page served by `yagram dev` can do and a built one cannot. */

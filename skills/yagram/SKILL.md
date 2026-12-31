@@ -8,7 +8,9 @@ description: >-
   the map, to answer how the system or a part of it works, to show what a
   branch or a pull request changes in it, or for /yagram, when `yagram check`
   or `yagram due` fails, and before editing the map, its config, its
-  descriptions or its look. An ordinary change to the code needs only what the
+  descriptions or its look. Read also before opening or updating a pull
+  request where .github/workflows runs `yagram diff`: its description tells
+  the workflows that changed. Any other change to the code needs only what the
   check asks for.
 ---
 
@@ -34,14 +36,15 @@ The map is one page, for people new to the project. It draws the running system,
 
 The map describes the whole git repository, unless the config's `root` names a folder of it. Its own folder is `docs/system-map` unless the scripts in `package.json` name another.
 
-| Command                      | Does                                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------- |
-| `yagram check`               | Fails when the map and the code differ. For CI                                                    |
-| `yagram due`                 | Lists what changed since the map was last read, and the sentences it touches. Fails after a month |
-| `yagram dev`                 | Serves the page, following edits                                                                  |
-| `yagram build`               | Builds the page, to put on any static host                                                        |
-| `yagram diff --compare main` | Prints what changed in the map since the branch left `main`, as Markdown                          |
-| `yagram skill`               | Updates this skill, after the package was updated. Not needed otherwise                           |
+| Command                                      | Does                                                                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `yagram check`                               | Fails when the map and the code differ. For CI                                                       |
+| `yagram due`                                 | Lists what changed since the map was last read, and the sentences it touches. Fails after a month    |
+| `yagram dev`                                 | Serves the page, following edits                                                                     |
+| `yagram build`                               | Builds the page, to put on any static host                                                           |
+| `yagram diff --compare main`                 | Prints what changed in the map and in the code's structure since the branch left `main`, as Markdown |
+| `yagram story --compare main --story <file>` | Holds the workflows you tell of a branch to the code, and prints them for the pull request           |
+| `yagram skill`                               | Updates this skill, after the package was updated. Not needed otherwise                              |
 
 The page of `yagram dev` has a bar for questions, which starts an agent of its own. When you are asked, answer as below.
 
@@ -274,7 +277,8 @@ For a question, this section is all you need of this file.
 - **"Read these again"** names each sentence whose `code` or `proof` changed while its words did not, and the flows whose route, job or document did. Read each against the code, and correct it or leave it. It sees only the code that is named, so a change elsewhere is yours to find.
 - **Moving a box is no change**, nor is a new order of the same names. A new order of steps or messages is one.
 - **A package of this repository that the config imports is today's in both versions**, so a change inside it does not show.
-- **In a pull request's description**, use the printed Markdown when the user asks for it.
+- **"Code structure"** needs nothing from you. It is read from the files the branch changed.
+- **For a pull request, tell the workflows that go otherwise**, before and after. Where the repository's CI puts the map on its pull requests, do so for each one that changes what somebody sees or what the system does. **Read [pull-requests.md](pull-requests.md), beside this file, before you write one**, and when the user wants the map on their pull requests.
 
 ## The page's look
 

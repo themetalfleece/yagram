@@ -83,10 +83,10 @@ function linkPackages({
 }
 
 /**
- * Settings for git to write files as they are stored. A hook or a filter of the user's, such as
+ * Settings for git to write files as they are stored, and to compare them so. A hook or a filter of the user's, such as
  * Git LFS, could change something, download or fail.
  */
-function plainSettings(root: string): string[] {
+export function plainSettings(root: string): string[] {
   const names = git({
     folder: root,
     args: ["config", "--null", "--name-only", "--list"],
@@ -97,6 +97,7 @@ function plainSettings(root: string): string[] {
   return [
     `core.hooksPath=${devNull}`,
     ...[...filters].flatMap((filter) => [
+      `${filter}.clean=`,
       `${filter}.smudge=`,
       `${filter}.process=`,
       `${filter}.required=false`,

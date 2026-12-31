@@ -55,6 +55,58 @@ const EARLIER = [
   ],
   ["Keeps a year of readings.", "Keeps a month of readings."],
 ] as const;
+/** A file of code that is new since. */
+const NEW_FILE = "weather/reports.py";
+/** What an agent tells of it, with a workflow of each kind. */
+const STORY = {
+  summary: "The charts can be sent as a report.",
+  flows: [
+    {
+      id: "fetch",
+      title: "The readings are fetched",
+      text: "They are dropped later.",
+      before: {
+        steps: [
+          { text: "The service asks for readings.", signals: ["readings"] },
+          {
+            text: "It keeps them.",
+            signals: ["keep"],
+            code: { file: "weather/tasks.py", from: '@task("fetch-readings")' },
+          },
+        ],
+      },
+      after: {
+        steps: [
+          { text: "The service asks for readings.", signals: ["readings"] },
+          {
+            text: "It keeps them for a year.",
+            signals: ["keep"],
+            code: { file: "weather/tasks.py", from: '@task("fetch-readings")' },
+          },
+        ],
+      },
+    },
+    {
+      id: "report",
+      title: "A report is sent",
+      after: {
+        diagram: {
+          kind: "graph",
+          label: "A report is written, then sent",
+          nodes: {
+            write: {
+              title: "Write it",
+              code: { file: NEW_FILE, from: "def write_report" },
+            },
+            send: { title: "Send it" },
+          },
+          arrows: [{ from: "write", to: "send" }],
+        },
+      },
+    },
+    { id: "untrue", title: "Nothing bears this out" },
+  ],
+};
 /** A name that must break on a phone, in place of the map's title. */
 const LONG_NAME = "weather_station_reading_service";
 
@@ -212,6 +264,8 @@ async function changedMap(folder: string): Promise<string> {
     execFileSync("git", command, { cwd: folder });
   }
   await writeFile(config, now);
+  await writeFile(join(folder, NEW_FILE), "def write_report():\n    pass\n");
+  await writeFile(join(folder, "story.json"), JSON.stringify(STORY));
   return map;
 }
 
@@ -675,7 +729,10 @@ try {
     {
       name: "The map of a branch",
       path: changed,
-      options: ["--compare", "HEAD"],
+      options: [
+        ...["--compare", "HEAD"],
+        ...["--story", join(folder, "changed/story.json")],
+      ],
     },
     { name: "A large map", path: large, options: [] },
     { name: "A map in one column", path: column, options: [] },

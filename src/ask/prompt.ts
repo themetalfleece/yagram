@@ -2,6 +2,7 @@
 import { z } from "zod";
 import {
   answerAddress,
+  CHANGES_ADDRESS,
   partAddress,
   placesOf,
   TOUR_ADDRESS,
@@ -155,7 +156,7 @@ function placeText({
     const words = text === undefined ? "" : ` The step they look at: "${text}"`;
     return `The reader is on ${address}, "${title}".${words}`;
   }
-  if (address === "#changes") {
+  if (address.split("/")[0] === CHANGES_ADDRESS) {
     return "The reader is on the page that lists what changed.";
   }
   const flow = current?.at === undefined ? undefined : places.get(current.at);

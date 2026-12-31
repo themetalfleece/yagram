@@ -198,7 +198,7 @@ export function MapViews({ map }: MapViewsProps) {
       )}
       {view === "changes" && changes !== undefined && (
         <main data-yagram-part id="changes-view" tabIndex={-1}>
-          <ChangesView changes={changes} />
+          <ChangesView changes={changes} system={system} item={state.item} />
         </main>
       )}
       <footer data-yagram-part className={styles.footer}>

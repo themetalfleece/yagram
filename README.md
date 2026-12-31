@@ -4,7 +4,7 @@
 
 **Understand what your agent built. The system, and the business behind it.** 💡
 
-Agents write code faster than anyone can read it. yagram turns your repository into a lesson: your coding agent draws the whole system, walks you through it one idea at a time, and answers whatever you ask from how your app really works.
+Agents write code faster than anyone can read it. yagram turns your repository into a lesson: your coding agent draws the whole system, walks you through it one idea at a time, and answers whatever you ask from how your app really works. And on every pull request, it shows what really changed.
 
 One page for the engineer, the founder and the new hire, and a check that fails when its names, links or lists no longer match the code. [See yagram explain itself](https://themetalfleece.github.io/yagram/#tour).
 
@@ -40,6 +40,22 @@ It starts with almost nothing on the page and brings in one part at a time, each
 
 Then press play on anything that happens in your app, and see it step by step, along with what goes wrong and what happens then. In a hurry? Skip to the whole picture.
 
+### 🔀 See what a pull request really changes
+
+![See what a pull request really changes: a comment on it links to a page with the system and its new part marked, a workflow with its new steps, and the files that came and went](docs/changes.webp)
+
+Your agent just changed forty files. What did it actually do? Each pull request gets a comment with a link, and the link opens a page:
+
+- **The system**, with new and changed parts marked on the drawing.
+- **The workflows** that are different, step by step, before and now. Your agent tells them, and yagram checks each step against the code.
+- **The code's structure**: which files are new, moved or gone, and what imports what.
+
+Ask your agent for it:
+
+> Put the yagram map on our pull requests
+
+It adds [one workflow](skills/yagram/pull-requests.md) to GitHub Actions. To see the same on your computer, run `npx yagram dev --compare main`.
+
 ### 💬 You ask <em>why</em>? You get a di<em>agram</em>.
 
 ![Ask it anything, tech or business: what an unpaid order costs a shop, answered in two sentences and a drawing](docs/answer.webp)
@@ -63,27 +79,6 @@ Business questions get business words, with no file names. Whatever an answer po
 The bar is there while `npx yagram dev` runs on your computer, for you alone, and it uses your agent's account. A published page has none. **Ask a follow-up** under any answer, and the next one knows what was said. An answer lasts as long as the browser tab and the server. Worth keeping? Ask your agent to add it to the map. [Using another agent](docs/reference.md#the-agent-that-answers) takes one flag.
 
 </details>
-
-### 🔀 See what a pull request really changes
-
-![See what a pull request really changes: a drawing with a new part and a changed one marked](docs/changes.webp)
-
-Your agent just changed forty files. What did it actually do? New parts, changed flows and what is gone, on the drawing instead of in a thousand lines of diff. Add this to your workflow for pull requests, or ask your agent to:
-
-```yaml
-- uses: actions/checkout@v7
-  with:
-    fetch-depth: 2 # the pull request's merge commit, and the branch it goes to
-# after installing, and before `yagram check`, which stops the run when it fails
-- run: npx yagram diff --compare HEAD^1 >> "$GITHUB_STEP_SUMMARY"
-- run: npx yagram build --compare HEAD^1 --single-file --out map-changes
-- uses: actions/upload-artifact@v7
-  with:
-    name: map-changes
-    path: map-changes
-```
-
-The list lands in the run's summary, and the page is there to download. When the code has something new that the map doesn't tell yet, the list says so, and no page is made until it does. The list also names each sentence to read again, because its code changed and its words did not.
 
 ### 🎨 A page that feels like your own
 

@@ -1,0 +1,105 @@
+name: What a pull request changes
+
+on:
+  pull_request:
+    # The workflows are in the description, so an edit of it counts too.
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+concurrency:
+  group: map-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  map:
+    name: Build the map
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # It runs the pull request's code, so it can only read.
+    permissions:
+      contents: read
+    outputs:
+      comment: ${{ steps.brief.outputs.comment }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The pull request's merge commit, and the branch it goes to.
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Save the description
+        env:
+          DESCRIPTION: ${{ github.event.pull_request.body }}
+        run: printf '%s\n' "$DESCRIPTION" > "$RUNNER_TEMP/description.md"
+
+      # There is no page while the map lacks something. The comment says what.
+      - name: Build the page
+        id: page
+        continue-on-error: true
+        run: |
+          node bin/yagram.js build --compare HEAD^1 --story "$RUNNER_TEMP/description.md" --single-file --out "$RUNNER_TEMP/map"
+          mv "$RUNNER_TEMP/map/index.html" "$RUNNER_TEMP/map-changes.html"
+
+      - name: Keep the page, as a file that a browser opens
+        id: upload
+        if: steps.page.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/map-changes.html
+          archive: false
+
+      - name: Say what changes
+        id: brief
+        env:
+          PAGE: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          node bin/yagram.js diff --compare HEAD^1 --story "$RUNNER_TEMP/description.md" --brief ${PAGE:+--page "$PAGE"} > "$RUNNER_TEMP/comment.md"
+          cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
+          end="end-$(openssl rand -hex 16)"
+          { echo "comment<<$end"; cat "$RUNNER_TEMP/comment.md"; echo "$end"; } >> "$GITHUB_OUTPUT"
+
+  comment:
+    name: Comment on the pull request
+    needs: map
+    # GitHub gives a pull request from a fork no right to write. The run's summary has the same text.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # It may write, so it runs none of the pull request's code.
+    permissions:
+      pull-requests: write
+
+    steps:
+      - name: Write the comment, or write it anew
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENT: ${{ needs.map.outputs.comment }}
+          REPOSITORY: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          printf '%s\n' "$COMMENT" > "$RUNNER_TEMP/comment.md"
+          id="$(gh api --paginate "repos/$REPOSITORY/issues/$NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- yagram-changes -->"))) | .id' | head -n 1)"
+          if [ -n "$id" ]; then
+            gh api --silent --method PATCH "repos/$REPOSITORY/issues/comments/$id" -F "body=@$RUNNER_TEMP/comment.md"
+          else
+            gh api --silent --method POST "repos/$REPOSITORY/issues/$NUMBER/comments" -F "body=@$RUNNER_TEMP/comment.md"
+          fi

@@ -1742,6 +1742,67 @@ describe("diff", () => {
   }, 30_000);
 });
 
+describe("story", () => {
+  it("prints a comment that diff reads, or what is wrong", () => {
+    function run(...args: string[]) {
+      const who = ["-c", "user.name=a", "-c", "user.email=a@example.com"];
+      spawnSync("git", [...who, ...args], { cwd: root });
+    }
+    function yagram(...args: string[]) {
+      return spawnSync(
+        process.execPath,
+        [join(import.meta.dirname, "cli.ts"), ...args],
+        { cwd: root, encoding: "utf8" }
+      );
+    }
+    function write(from: string) {
+      const diagram = {
+        kind: "graph",
+        label: "One",
+        nodes: {
+          one: { title: "One", code: { file: "a.ts", from } },
+          two: { title: "Two" },
+        },
+        arrows: [{ from: "one", to: "two" }],
+      };
+      const flow = { id: "one", title: "It runs", after: { diagram } };
+      writeFileSync(
+        join(root, "story.json"),
+        JSON.stringify({ summary: "It runs now.", flows: [flow] })
+      );
+    }
+    mkdirSync(join(root, "map"));
+    writeFileSync(
+      join(root, "map/map.config.mjs"),
+      'export default { title: "One", codebase: { sections: [{ kind: "places", title: "All", places: [{ path: "map", description: "The map" }] }] } };'
+    );
+    run("add", ".");
+    run("commit", "--quiet", "--no-verify", "-m", "One");
+    writeFileSync(join(root, "a.ts"), "export function go() {}");
+    const compared = ["map", "--compare", "HEAD", "--story"];
+
+    write("function stop()");
+    const wrong = yagram("story", ...compared, "story.json");
+    expect(wrong.status).toBe(1);
+    expect(wrong.stdout).toBe("");
+    expect(wrong.stderr).toContain("function stop()");
+
+    write("function go()");
+    const { status, stdout } = yagram("story", ...compared, "story.json");
+    expect(status).toBe(0);
+    writeFileSync(join(root, "body.md"), `Hello\n\n${stdout}`);
+    const page = "https://example.com/a";
+    const brief = yagram(
+      ...["diff", ...compared, "body.md"],
+      ...["--brief", "--page", page]
+    );
+    expect(brief.stdout).toContain(`[It runs](${page}#changes/one)`);
+    expect(yagram("diff", "map", "--story", "body.md").stderr).toContain(
+      "--compare main"
+    );
+  }, 30_000);
+});
+
 describe("dev", () => {
   it("ends when its port is taken", async () => {
     startMap({ root, folder: join(root, "docs/system-map") });

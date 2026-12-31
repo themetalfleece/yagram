@@ -112,6 +112,11 @@ export function connectionsIn(indexes: IndexedFile[][]): {
   };
 }
 
+/** Whether a file is one that `yagram index` wrote. */
+export function isConnections(text: string): boolean {
+  return text.startsWith(HEAD);
+}
+
 export function writeConnections(connections: Connections): string {
   const lines = [...connections].flatMap(([path, uses]) => [
     path,

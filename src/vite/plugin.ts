@@ -11,6 +11,7 @@ import {
 } from "vite";
 import { type Agent, findAgent } from "../ask/agent.ts";
 import { loadChanges } from "../changes/load-changes.ts";
+import { CHANGES_ADDRESS } from "../config/addresses.ts";
 import { DEFAULT_FOLDER, type LoadedMap, loadMap } from "../config/load-map.ts";
 import type { PageMap } from "../config/page-map.types.ts";
 import { fileOfModule, followReplacedFiles } from "./follow-files.ts";
@@ -57,6 +58,8 @@ const LIGHT_DARK = 1_048_576;
 export type PageOptions = {
   /** A branch or commit to show the changes since. */
   compareWith?: string | undefined;
+  /** A file with what an agent tells of those changes, or a pull request's description with it. */
+  storyFile?: string | undefined;
 };
 
 /** What the plugin adds while it serves. A build has nothing to ask. */
@@ -167,6 +170,7 @@ export function yagram(
 export function pagePlugin({
   folder = DEFAULT_FOLDER,
   compareWith,
+  storyFile,
   agent: agentName,
   isOwnServer = false,
 }: PageOptions &
@@ -247,8 +251,12 @@ export function pagePlugin({
     if (compareWith === undefined) {
       return mapModule(map);
     }
-    const changes = await loadChanges({ loaded, base: compareWith });
-    return mapModule({ ...map, changes, opensOn: "#changes" });
+    const changes = await loadChanges({
+      loaded,
+      base: compareWith,
+      storyFile,
+    });
+    return mapModule({ ...map, changes, opensOn: CHANGES_ADDRESS });
   }
 
   /** Reads the map. `watch` is given each file it reads. */
@@ -276,7 +284,9 @@ export function pagePlugin({
   ): Promise<{ reading: Reading; made: string | undefined; error?: unknown }> {
     const startedAt = Date.now();
     const stateBefore = stateNow();
-    const sources = new Set<string>();
+    const sources = new Set<string>(
+      storyFile === undefined ? [] : [resolve(storyFile)]
+    );
     function noted(outcome: string): Reading {
       return {
         outcome,

@@ -8,7 +8,9 @@ export const COMMANDS: Descriptions = {
   dev: "Serves the page on this computer, following every edit, with the bar for questions.",
   build:
     "Writes the page as files to publish, or as a single one that opens without a server.",
-  diff: "Prints what a branch changed in the map, and which sentences to read again, as Markdown for a pull request.",
+  diff: "Prints what a branch changed in the map and in the structure of the code, and which sentences to read again, as Markdown for a pull request.",
+  story:
+    "Compares what your agent tells of a branch with the code before and after it, and prints it as a hidden comment for the pull request's description.",
   index:
     "Writes which file uses which, in any language, from what the language's own indexer found.",
   skill:
