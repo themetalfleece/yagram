@@ -134,18 +134,25 @@ function storyFlowText({
   ].join("\n");
 }
 
-/** The workflows that an agent tells of, and those that are left out. */
-function storyBlocks({ summary, flows, problems }: PageStory): string[] {
+/** Why workflows are missing. Without a summary there was no story to read, so none was left out. */
+function untoldBlocks({ summary, problems }: PageStory): string[] {
+  if (summary === undefined || problems.length === 0) {
+    return problems.map(escaped);
+  }
   return [
-    "### Workflows",
-    summary === undefined ? "" : escaped(summary),
-    flows.map(storyFlowText).join("\n"),
-    ...(problems.length === 0
-      ? []
-      : [
-          "Left out, since the code does not bear it out:",
-          problems.map((problem) => `- ${escaped(problem)}`).join("\n"),
-        ]),
+    "Left out, since the code does not bear it out:",
+    problems.map((problem) => `- ${escaped(problem)}`).join("\n"),
+  ];
+}
+
+/** The workflows that an agent tells of, and those that are left out. */
+function storyBlocks(story: PageStory): string[] {
+  const { summary, flows, problems } = story;
+  return [
+    ...(flows.length + problems.length === 0 ? [] : ["### Workflows"]),
+    ...(summary === undefined ? [] : [escaped(summary)]),
+    ...(flows.length === 0 ? [] : [flows.map(storyFlowText).join("\n")]),
+    ...untoldBlocks(story),
   ];
 }
 
@@ -246,12 +253,7 @@ export function changesInBrief({
     said.length === 0
       ? "The map and the structure of the code stay as they are."
       : said.join("\n"),
-    ...(story === undefined || story.problems.length === 0
-      ? []
-      : [
-          "Workflows that are left out:",
-          story.problems.map((problem) => `- ${escaped(problem)}`).join("\n"),
-        ]),
+    ...(story === undefined ? [] : untoldBlocks(story)),
   ];
   return `${blocks.filter((block) => block !== "").join("\n\n")}\n`;
 }

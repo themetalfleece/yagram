@@ -70,8 +70,8 @@ describe("parseStory", () => {
 
   it("says what is wrong, and does not throw for what somebody typed", () => {
     for (const [given, problem] of [
-      ["", "There is no story"],
-      ["Only words", "There is no story"],
+      ["", "No workflows are told"],
+      ["Only words", "No workflows are told"],
       ["<!-- yagram-story\n{ -->", "is no JSON"],
       ['{ "summary": "a", "flows": [], "run": "rm" }', "not as expected"],
       ['{ "summary": "a", "flows": [{ "id": "A b", "title": "a" }] }', "a-z"],
@@ -219,5 +219,36 @@ describe("the text of a story", () => {
     const full = changesToMarkdown({ changes, problems: [] });
     expect(full).toContain("### Workflows");
     expect(full).toContain("The page says one.");
+  });
+
+  it("says that none is told without calling it left out, and has no empty list for none", async () => {
+    const compared = compareMaps({
+      base: { name: "main", revision: "0123456789" },
+      before,
+      after,
+    });
+    const page = undefined;
+    const missing = await describeStory({
+      told: parseStory("Only words"),
+      before,
+      after,
+    });
+    const without = { ...compared, story: missing };
+    for (const text of [
+      changesInBrief({ changes: without, problems: [], page }),
+      changesToMarkdown({ changes: without, problems: [] }),
+    ]) {
+      expect(text).toContain("No workflows are told");
+      expect(text).not.toMatch(/left out/i);
+    }
+
+    const none = { ...compared, story: await tell() };
+    expect(changesInBrief({ changes: none, problems: [], page })).toContain(
+      "Pages say one."
+    );
+    const text = changesToMarkdown({ changes: none, problems: [] });
+    expect(text).toContain("Pages say one.");
+    expect(text).not.toContain("### Workflows");
+    expect(text).not.toContain("\n\n\n");
   });
 });

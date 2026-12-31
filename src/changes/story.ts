@@ -74,7 +74,7 @@ export function parseStory(given: string): ToldStory {
   if (held === undefined && !given.trim().startsWith("{")) {
     return {
       problem:
-        "There is no story, so no workflows are shown. Have your agent write one, and put what `yagram story` prints in the pull request's description.",
+        "No workflows are told. Have your agent write a story, and put what `yagram story` prints in the pull request's description.",
     };
   }
   let value: unknown;

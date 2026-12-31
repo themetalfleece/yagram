@@ -8,7 +8,9 @@ description: >-
   the map, to answer how the system or a part of it works, to show what a
   branch or a pull request changes in it, or for /yagram, when `yagram check`
   or `yagram due` fails, and before editing the map, its config, its
-  descriptions or its look. An ordinary change to the code needs only what the
+  descriptions or its look. Read also before opening or updating a pull
+  request where .github/workflows runs `yagram diff`: its description tells
+  the workflows that changed. Any other change to the code needs only what the
   check asks for.
 ---
 

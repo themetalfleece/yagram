@@ -32,6 +32,7 @@ A system map for any repository: the reader of the code, the check, the page, th
 - **No `any` and no `as`** but `as const`. Parse what comes from outside with Zod.
 - **Prose has no em dashes**, and a comment says what and why, never what changed.
 - **A change fixes what `pnpm map` names** in `docs/system-map`, and a flow it makes untrue. The rest is read about once a month, as `skills/yagram/SKILL.md` says.
+- **A pull request tells its workflows.** Before you open one, or push a change to what somebody sees or what yagram does, do what `skills/yagram/pull-requests.md` says under "Telling the workflows".
 - **A commit is by the person who asked for it.** The maintainer's are by Jason Athanasoglou, `jathanasoglou@outlook.com`. No commit, pull request, comment or file credits an agent: no `Co-Authored-By`, no "Generated with".
 - **An `id`, a `data-` attribute or an address the page has is relied on** by tests and links. Class names are not.
 

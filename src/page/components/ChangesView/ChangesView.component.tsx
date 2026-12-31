@@ -11,6 +11,9 @@ import styles from "./ChangesView.module.css";
 export function ChangesView({ changes, system, item }: ChangesViewProps) {
   const { base, isFirst, sections, claims, reread, drawing, structure, story } =
     changes;
+  // A story can say that no workflow is different. Its summary stands at the top then.
+  const hasWorkflows =
+    story !== undefined && story.flows.length + story.problems.length > 0;
   const isRereading = claims.length + reread.length > 0;
 
   return (
@@ -29,7 +32,7 @@ export function ChangesView({ changes, system, item }: ChangesViewProps) {
         )}
         {drawing !== undefined && <ChangedDrawing drawing={drawing} />}
       </Band>
-      {story !== undefined && (
+      {hasWorkflows && (
         <Band title="Workflows">
           <StoryView story={story} system={system} item={item} />
         </Band>

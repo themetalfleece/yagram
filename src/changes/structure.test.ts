@@ -190,6 +190,40 @@ describe("structureChanges", () => {
     );
   });
 
+  it("joins only as many folders as it must, those with the least in them first", () => {
+    const after = Object.fromEntries([
+      ...Array.from({ length: 10 }, (_, index) => [
+        `src/busy/part${index}/a.ts`,
+        "",
+      ]),
+      ...Array.from({ length: 6 }, (_, index) => [
+        `src/calm/part${index}/a.ts`,
+        "",
+      ]),
+    ]);
+    const boxes = Object.keys(
+      compare({ before: {}, after })?.drawing.nodes ?? {}
+    );
+    expect(boxes).toHaveLength(11);
+    expect(boxes).toContain("src/calm/");
+    expect(boxes).toContain("src/busy/part0/");
+  });
+
+  it("draws the busiest folders of a package's kind, and not all of them as one", () => {
+    const after = Object.fromEntries(
+      Array.from({ length: 20 }, (_, index) => [`packages/${index}/a.ts`, ""])
+    );
+    const structure = compare({
+      before: {},
+      after: { ...after, "packages/19/b.ts": "" },
+    });
+    const boxes = Object.keys(structure?.drawing.nodes ?? {});
+    expect(boxes).toHaveLength(14);
+    expect(boxes).toContain("packages/19/");
+    expect(boxes).not.toContain("packages/");
+    expect(structure?.notes[0]).toContain("6 more folders");
+  });
+
   it("stays small enough to read for a very large branch, and says what it leaves out", () => {
     const after = Object.fromEntries(
       Array.from({ length: 40 }, (_, index) => [`part${index}/a.ts`, ""])

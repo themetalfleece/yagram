@@ -9,6 +9,8 @@ import type { FileChange } from "./earlier-files.ts";
 
 /** The most boxes a reader takes in. With more files than that, folders are drawn. */
 const MOST_BOXES = 14;
+/** How many names a folder's path keeps, as in `packages/orders`. */
+const LEAST_DEPTH = 2;
 /** The most files a folder's box names. Its details have more. */
 const MOST_ROWS = 4;
 const MOST_DETAILS = 20;
@@ -77,20 +79,31 @@ function depthOf(folder: string): number {
 }
 
 /**
- * The folder each path is drawn in, the deepest that leave few enough boxes. The deepest ones are
- * joined first, so what is near the root keeps a box of its own.
+ * The folder each path is drawn in, the deepest that leave few enough boxes. The deepest are joined
+ * first, and of those the ones with the least in them, so a busy part of the code keeps its own boxes.
  */
 function foldersFor(paths: string[]): Map<string, string> {
   const folders = new Map(paths.map((path) => [path, folderOf(path)]));
   while (new Set(folders.values()).size > MOST_BOXES) {
     const deepest = Math.max(...[...folders.values()].map(depthOf));
-    if (deepest <= 1) {
+    // One box for all of `packages` says nothing. The busiest folders in it say more, beside a count
+    // of the others.
+    if (deepest <= LEAST_DEPTH) {
       break;
     }
-    for (const [path, folder] of folders) {
-      if (depthOf(folder) === deepest) {
-        folders.set(path, `${dirname(folder)}/`);
-      }
+    const byParent = Map.groupBy(
+      [...folders].filter(([, folder]) => depthOf(folder) === deepest),
+      ([, folder]) => `${dirname(folder)}/`
+    );
+    const [least] = [...byParent].toSorted(
+      ([, first], [, second]) => first.length - second.length
+    );
+    if (least === undefined) {
+      break;
+    }
+    const [parent, joined] = least;
+    for (const [path] of joined) {
+      folders.set(path, parent);
     }
   }
   return folders;

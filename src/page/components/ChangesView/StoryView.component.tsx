@@ -6,7 +6,7 @@ import styles from "./ChangesView.module.css";
 
 /** What an agent tells of the branch, each workflow with the code that bears it out. */
 export function StoryView({
-  story: { flows, problems, earlier },
+  story: { summary, flows, problems, earlier },
   system,
   item,
 }: StoryViewProps) {
@@ -23,7 +23,10 @@ export function StoryView({
       ))}
       {problems.length > 0 && (
         <div id="story-problems">
-          <p>Left out, since the code does not bear it out:</p>
+          {/* Without a summary there was no story to read, so none was left out. */}
+          {summary !== undefined && (
+            <p>Left out, since the code does not bear it out:</p>
+          )}
           <ul className={styles.reread}>
             {lineKeys(problems).map(({ key, item: problem }) => (
               <li key={key}>
