@@ -1,0 +1,52 @@
+# Temporary: tries whether a map opens and works when its artifact is clicked. Not to be merged.
+name: Try a map as an artifact
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  page:
+    name: Upload the shop's map unzipped
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the commands, then the map as one file
+        run: |
+          pnpm build
+          cd examples/shop
+          node ../../bin/yagram.js build --single-file --out "$RUNNER_TEMP/map"
+          mv "$RUNNER_TEMP/map/index.html" "$RUNNER_TEMP/map/shop-map.html"
+
+      - name: Upload it without a zip
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ runner.temp }}/map/shop-map.html
+          archive: false
+          retention-days: 7
+
+      - name: Link to it
+        env:
+          URL: ${{ steps.upload.outputs.artifact-url }}
+        run: echo "[Open the map]($URL)" >> "$GITHUB_STEP_SUMMARY"
